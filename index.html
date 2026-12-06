@@ -72,20 +72,38 @@
   <header class="sticky top-0 z-30 bg-[#ffffff] text-[#1f1f1f] border-b-4 border-[#b41f25] shadow-sm">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-[#b41f25] text-[#ffffff] flex items-center justify-center font-extrabold text-xl shadow-xs shrink-0">
-          <i class="ph-bold ph-wrench"></i>
+        <!-- Logo logobsd.png con respaldo automático al ícono de llave si no está disponible -->
+        <div class="w-11 h-11 rounded-xl bg-[#ffffff] border border-[#e2e2e2] flex items-center justify-center overflow-hidden shadow-xs shrink-0">
+          <img
+            src="logobsd.png"
+            alt="Logo BSD"
+            class="w-full h-full object-contain p-1"
+            onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+          />
+          <div class="hidden w-full h-full bg-[#b41f25] text-[#ffffff] flex items-center justify-center font-extrabold text-xl">
+            <i class="ph-bold ph-wrench"></i>
+          </div>
         </div>
         <div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-base sm:text-xl font-extrabold tracking-tight leading-none text-[#1f1f1f]">
               TALLER BSD · INTERVENCIONES
             </h1>
+            <!-- Contador / indicador de versión actual -->
+            <span
+              id="appVersionBadge"
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-extrabold bg-[#b41f25] text-[#ffffff]"
+              title="Versión actual de la aplicación"
+            >
+              <i class="ph-bold ph-git-branch"></i>
+              <span id="appVersionText">v2.1</span>
+            </span>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-[#fdf2f2] text-[#b41f25] border border-[#f3c5c7]">
               102 Equipos
             </span>
           </div>
           <p class="text-xs text-[#595959] mt-0.5">
-            Registro guiado de equipos, causas, tiempo en campo y envío a Google Sheets (Intervenciones)
+            Registro guiado de equipos, causas, tiempo en campo y envío a Google Sheets (Intervenciones) · Cargados en esta versión: <strong id="headerVersionCount" class="text-[#1f1f1f]">0</strong>
           </p>
         </div>
       </div>
@@ -118,6 +136,42 @@
 
   <!-- CONTENEDOR DE NOTIFICACIONES (SIN alert()) -->
   <div id="toastContainer" class="max-w-6xl w-full mx-auto px-3 sm:px-6 pt-3 empty:pt-0 space-y-2 z-20"></div>
+
+  <!-- CARTEL VISIBLE DE REGISTRO CARGADO -->
+  <div class="max-w-6xl w-full mx-auto px-3 sm:px-6 pt-3 empty:pt-0 z-20">
+    <div
+      id="recordLoadedBanner"
+      role="status"
+      aria-live="polite"
+      class="hidden bg-[#ffffff] border-2 border-[#b41f25] rounded-2xl shadow-md p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+    >
+      <div class="flex items-start sm:items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-[#b41f25] text-[#ffffff] flex items-center justify-center text-xl shrink-0">
+          <i class="ph-bold ph-check-circle"></i>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#fdf2f2] text-[#b41f25] border border-[#f3c5c7]">
+              Registro cargado
+            </span>
+            <span id="loadedBannerVersion" class="text-xs font-bold text-[#595959]"></span>
+          </div>
+          <div id="loadedBannerTitle" class="text-sm sm:text-base font-extrabold text-[#1f1f1f] mt-0.5">
+            La intervención fue cargada correctamente.
+          </div>
+          <div id="loadedBannerDetail" class="text-xs text-[#595959]"></div>
+        </div>
+      </div>
+
+      <button
+        id="btnDismissLoadedBanner"
+        type="button"
+        class="self-end sm:self-center px-3 py-1.5 rounded-xl text-xs font-bold bg-[#f6f6f6] hover:bg-[#fdf2f2] text-[#1f1f1f] hover:text-[#b41f25] border border-[#d6d6d6] transition cursor-pointer shrink-0"
+      >
+        Entendido ✕
+      </button>
+    </div>
+  </div>
 
   <!-- CONTENIDO PRINCIPAL -->
   <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6">
@@ -538,9 +592,12 @@
     <section class="bg-[#ffffff] rounded-2xl border border-[#e2e2e2] shadow-xs p-4 sm:p-6 space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 class="text-lg font-extrabold text-[#1f1f1f] flex items-center gap-2">
+          <h2 class="text-lg font-extrabold text-[#1f1f1f] flex flex-wrap items-center gap-2">
             <i class="ph-bold ph-table text-[#b41f25] text-xl"></i>
-            Registros cargados (<span id="recordsCountLabel">0</span>)
+            <span>Registros cargados (<span id="recordsCountLabel">0</span>)</span>
+            <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#fdf2f2] text-[#b41f25] border border-[#f3c5c7]">
+              Versión <span id="recordsVersionLabel">v2.1</span> · <span id="versionRecordsCountLabel">0</span> en esta versión
+            </span>
           </h2>
           <p class="text-xs sm:text-sm text-[#595959]">
             Historial local del dispositivo. Reenviá pendientes o exportá a CSV.
@@ -658,6 +715,7 @@
 
   <!-- LÓGICA DE LA APLICACIÓN -->
   <script>
+    const APP_VERSION = "v2.1";
     const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbxq3QLGLjjk8m_Gl7mzUMqnyLwPHDW412ZDmzwZCY52PvWQZOoLu2NwF6JAJxiCX-5R/exec";
 
     // Listado completo de los 102 equipos BSD
@@ -1387,9 +1445,9 @@
           hoursInput.value = Math.floor(diff / 60);
           const rem = diff % 60;
           const validOptions = [0, 15, 20, 30, 40, 45, 50];
-          const closest = validOptions.reduce((prev, curr) =>
-            Math.abs(curr - rem) < Math.abs(prev - rem) ? curr : prev
-          , 0);
+          const closest = validOptions.reduce((prev, curr) => {
+            return Math.abs(curr - rem) < Math.abs(prev - rem) ? curr : prev;
+          }, 0);
           minutesSelect.value = String(closest);
           updateTimePreview();
         }
@@ -1410,9 +1468,9 @@
 
           hoursInput.value = newH;
           const validOptions = [0, 15, 20, 30, 40, 45, 50];
-          const closest = validOptions.reduce((prev, curr) =>
-            Math.abs(curr - newM) < Math.abs(prev - newM) ? curr : prev
-          , 0);
+          const closest = validOptions.reduce((prev, curr) => {
+            return Math.abs(curr - newM) < Math.abs(prev - newM) ? curr : prev;
+          }, 0);
           minutesSelect.value = String(closest);
           updateTimePreview();
         });
@@ -1492,6 +1550,7 @@
     function buildSheetPayload(record) {
       return {
         id: record.id,
+        appVersion: record.appVersion || APP_VERSION,
         fechaHora: record.fechaHora,
         mecanico: record.mecanico,
         turno: record.turno,
@@ -1535,7 +1594,18 @@
     function renderRecordsTable() {
       const tbody = document.getElementById("recordsTableBody");
       const countLabel = document.getElementById("recordsCountLabel");
+      const versionCountLabel = document.getElementById("versionRecordsCountLabel");
+      const headerVersionCount = document.getElementById("headerVersionCount");
+      const recordsVersionLabel = document.getElementById("recordsVersionLabel");
+      const appVersionText = document.getElementById("appVersionText");
+
+      const currentVersionCount = state.records.filter(r => (r.appVersion || APP_VERSION) === APP_VERSION).length;
+
       countLabel.textContent = String(state.records.length);
+      if (versionCountLabel) versionCountLabel.textContent = String(currentVersionCount);
+      if (headerVersionCount) headerVersionCount.textContent = String(currentVersionCount);
+      if (recordsVersionLabel) recordsVersionLabel.textContent = APP_VERSION;
+      if (appVersionText) appVersionText.textContent = APP_VERSION;
 
       if (state.records.length === 0) {
         tbody.innerHTML = `
@@ -1595,6 +1665,22 @@
       }).join("");
     }
 
+    function showLoadedRecordBanner(record, sendResult) {
+      const banner = document.getElementById("recordLoadedBanner");
+      const titleEl = document.getElementById("loadedBannerTitle");
+      const detailEl = document.getElementById("loadedBannerDetail");
+      const versionEl = document.getElementById("loadedBannerVersion");
+      if (!banner || !titleEl || !detailEl || !versionEl) return;
+
+      const causasStr = [...(record.causas || []), ...(record.trabajosExtra || [])].join(" + ");
+      versionEl.textContent = `Versión ${record.appVersion || APP_VERSION} · ID ${record.id}`;
+      titleEl.textContent = `¡Registro cargado! Equipo ${record.interno} (${record.empresa}) — ${record.tiempoFormato}`;
+      detailEl.textContent = `Trabajos: ${causasStr} · Estado: ${sendResult.statusText} · Fecha: ${record.fechaLegible}`;
+
+      banner.classList.remove("hidden");
+      banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
     function setDefaultDateTime() {
       const input = document.getElementById("interventionDateInput");
       const now = new Date();
@@ -1604,6 +1690,12 @@
 
     function setupFormSubmission() {
       const btnSubmit = document.getElementById("btnSubmitIntervention");
+      const btnDismissBanner = document.getElementById("btnDismissLoadedBanner");
+      if (btnDismissBanner) {
+        btnDismissBanner.addEventListener("click", () => {
+          document.getElementById("recordLoadedBanner").classList.add("hidden");
+        });
+      }
 
       btnSubmit.addEventListener("click", async () => {
         if (!state.selectedEquipment) {
@@ -1646,6 +1738,7 @@
 
         const record = {
           id: `BSD-${Date.now().toString(36).toUpperCase()}`,
+          appVersion: APP_VERSION,
           fechaHora: rawDate || new Date().toISOString(),
           fechaLegible,
           mecanico: mechanicName,
@@ -1679,6 +1772,7 @@
         state.records.unshift(record);
         saveRecords();
         renderRecordsTable();
+        showLoadedRecordBanner(record, sendResult);
 
         state.selectedCauses = [];
         document.getElementById("hoursInput").value = 0;
@@ -1758,17 +1852,34 @@
           return;
         }
         const headers = [
-          "ID Registro", "Fecha / Hora Registro", "Mecanico", "Turno / Frente",
+          "ID Registro", "Version App", "Fecha / Hora Registro", "Mecanico", "Turno / Frente",
           "Nro Equipo", "Tipo Equipo", "Marca", "Modelo", "Interno / Patente",
           "Empresa", "Causas Seleccionadas", "Trabajos No Listados",
           "Hora Inicio", "Hora Fin", "Tiempo Alli (Min)", "Tiempo Alli (Horas)", "Observaciones"
         ];
         const rows = state.records.map(r => [
-          r.id, r.fechaLegible, r.mecanico, r.turno, r.nroEquipo, r.tipoEquipo,
-          r.marca, r.modelo, r.interno, r.empresa, (r.causas || []).join(" | "),
-          (r.trabajosExtra || []).join(" | "), r.horaInicio, r.horaFin,
-          r.tiempoMinutos, r.tiempoHoras, r.observaciones
-        ].map(val => `"${String(val ?? "").replace(/"/g, '""')}"`).join(","));
+          r.id,
+          r.appVersion || APP_VERSION,
+          r.fechaLegible,
+          r.mecanico,
+          r.turno,
+          r.nroEquipo,
+          r.tipoEquipo,
+          r.marca,
+          r.modelo,
+          r.interno,
+          r.empresa,
+          (r.causas || []).join(" | "),
+          (r.trabajosExtra || []).join(" | "),
+          r.horaInicio,
+          r.horaFin,
+          r.tiempoMinutos,
+          r.tiempoHoras,
+          r.observaciones
+        ].map(val => {
+          const escaped = String(val ?? "").replace(/"/g, '""');
+          return `"${escaped}"`;
+        }).join(","));
 
         const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\n");
         const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
