@@ -1,0 +1,1842 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Registro de Intervenciones — Taller BSD</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Iconos Phosphor -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            bsd: {
+              red: '#b41f25',
+              redHover: '#96181d',
+              redSoft: '#fdf2f2',
+              redBorder: '#f3c5c7',
+              white: '#ffffff',
+              grayBg: '#f6f6f6',
+              graySurface: '#fafafa',
+              grayBorder: '#e2e2e2',
+              ink: '#1f1f1f',
+              muted: '#595959'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Estilos táctiles y visuales con manual de marca BSD (#b41f25 y #ffffff / #f6f6f6) */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f6f6f6;
+      color: #1f1f1f;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .touch-card {
+      transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .touch-card:active {
+      transform: scale(0.985);
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #c9c9c9;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#f6f6f6] text-[#1f1f1f]">
+
+  <!-- ENCABEZADO SUPERIOR -->
+  <header class="sticky top-0 z-30 bg-[#ffffff] text-[#1f1f1f] border-b-4 border-[#b41f25] shadow-sm">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-[#b41f25] text-[#ffffff] flex items-center justify-center font-extrabold text-xl shadow-xs shrink-0">
+          <i class="ph-bold ph-wrench"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-xl font-extrabold tracking-tight leading-none text-[#1f1f1f]">
+              TALLER BSD · INTERVENCIONES
+            </h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-[#fdf2f2] text-[#b41f25] border border-[#f3c5c7]">
+              102 Equipos
+            </span>
+          </div>
+          <p class="text-xs text-[#595959] mt-0.5">
+            Registro guiado de equipos, causas, tiempo en campo y envío a Google Sheets (Intervenciones)
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Estado de vinculación con Google Sheets -->
+        <button
+          id="btnOpenSheetConfig"
+          type="button"
+          class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#ffffff] hover:bg-[#f6f6f6] text-[#1f1f1f] border border-[#d6d6d6] transition cursor-pointer"
+          title="Ver o configurar enlace con Google Sheets"
+        >
+          <span id="sheetStatusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+          <span id="sheetStatusText">Sheet: Vinculado</span>
+          <i class="ph-bold ph-gear text-[#595959]"></i>
+        </button>
+
+        <button
+          id="btnResetAll"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#ffffff] hover:bg-[#fdf2f2] text-[#1f1f1f] hover:text-[#b41f25] border border-[#d6d6d6] hover:border-[#b41f25] transition cursor-pointer"
+          title="Limpiar selección actual"
+        >
+          <i class="ph-bold ph-arrow-counter-clockwise"></i>
+          <span class="hidden md:inline">Limpiar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR DE NOTIFICACIONES (SIN alert()) -->
+  <div id="toastContainer" class="max-w-6xl w-full mx-auto px-3 sm:px-6 pt-3 empty:pt-0 space-y-2 z-20"></div>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6">
+
+    <!-- ATAJO RÁPIDO POR INTERNO / PATENTE -->
+    <section class="bg-[#ffffff] rounded-2xl border border-[#e2e2e2] shadow-xs p-4 sm:p-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-[#fdf2f2] text-[#b41f25] border border-[#f3c5c7] flex items-center justify-center shrink-0">
+            <i class="ph-bold ph-magnifying-glass text-lg"></i>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-[#1f1f1f]">
+              Atajo directo: ¿Ya sabés el N° de Interno o Patente?
+            </h2>
+            <p class="text-xs text-[#595959]">
+              Escribí por ejemplo <span class="font-semibold text-[#1f1f1f]">CAM 03</span>, <span class="font-semibold text-[#1f1f1f]">INT-253</span>, <span class="font-semibold text-[#1f1f1f]">VL 08</span>, <span class="font-semibold text-[#1f1f1f]">AF452YA</span> o <span class="font-semibold text-[#1f1f1f]">MOT 02</span> para autocompletar todo el equipo.
+            </p>
+          </div>
+        </div>
+
+        <button
+          id="btnClearQuickSearch"
+          type="button"
+          class="self-start md:self-auto hidden text-xs font-semibold text-[#595959] hover:text-[#b41f25] px-2.5 py-1.5 rounded-lg bg-[#f6f6f6] hover:bg-[#fdf2f2] border border-[#e2e2e2] transition cursor-pointer"
+        >
+          Borrar búsqueda rápida
+        </button>
+      </div>
+
+      <div class="relative">
+        <i class="ph-bold ph-barcode absolute left-3.5 top-1/2 -translate-y-1/2 text-[#737373] text-lg"></i>
+        <input
+          id="quickSearchInput"
+          type="text"
+          autocomplete="off"
+          placeholder="Buscar por interno principal (CAM 01, REG 04, PAL 03...), interno auxiliar o patente..."
+          class="w-full pl-11 pr-10 py-3 rounded-xl bg-[#ffffff] border-2 border-[#dcdcdc] focus:border-[#b41f25] focus:ring-4 focus:ring-[#b41f25]/15 outline-none text-sm sm:text-base font-medium text-[#1f1f1f] placeholder:text-[#7a7a7a]"
+        />
+        <span class="hidden sm:inline-block absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#595959] bg-[#f6f6f6] border border-[#e2e2e2] px-2 py-1 rounded-md">
+          102 activos
+        </span>
+
+        <div
+          id="quickSearchResults"
+          class="hidden absolute left-0 right-0 mt-1.5 bg-[#ffffff] border-2 border-[#b41f25] rounded-2xl shadow-xl max-h-72 overflow-y-auto z-40 divide-y divide-[#eeeeee]"
+        ></div>
+      </div>
+    </section>
+
+    <!-- INDICADOR DE PASOS DIDÁCTICOS -->
+    <nav aria-label="Pasos de registro" class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+      <div id="stepBadge1" class="step-pill bg-[#ffffff] text-[#1f1f1f] rounded-xl p-3 border-2 border-[#e2e2e2] flex items-center gap-2.5">
+        <span class="w-7 h-7 rounded-lg bg-[#f6f6f6] text-[#595959] font-extrabold text-sm flex items-center justify-center shrink-0">1</span>
+        <div class="min-w-0">
+          <div class="text-[11px] uppercase tracking-wider text-[#595959] font-bold">Paso 1</div>
+          <div class="text-xs sm:text-sm font-bold truncate">Tipo de Equipo</div>
+        </div>
+      </div>
+
+      <div id="stepBadge2" class="step-pill bg-[#ffffff] text-[#1f1f1f] rounded-xl p-3 border-2 border-[#e2e2e2] flex items-center gap-2.5">
+        <span class="w-7 h-7 rounded-lg bg-[#f6f6f6] text-[#595959] font-extrabold text-sm flex items-center justify-center shrink-0">2</span>
+        <div class="min-w-0">
+          <div class="text-[11px] uppercase tracking-wider text-[#595959] font-bold">Paso 2</div>
+          <div class="text-xs sm:text-sm font-bold truncate">Empresa</div>
+        </div>
+      </div>
+
+      <div id="stepBadge3" class="step-pill bg-[#ffffff] text-[#1f1f1f] rounded-xl p-3 border-2 border-[#e2e2e2] flex items-center gap-2.5">
+        <span class="w-7 h-7 rounded-lg bg-[#f6f6f6] text-[#595959] font-extrabold text-sm flex items-center justify-center shrink-0">3</span>
+        <div class="min-w-0">
+          <div class="text-[11px] uppercase tracking-wider text-[#595959] font-bold">Paso 3</div>
+          <div class="text-xs sm:text-sm font-bold truncate">Equipo Particular</div>
+        </div>
+      </div>
+
+      <div id="stepBadge4" class="step-pill bg-[#ffffff] text-[#1f1f1f] rounded-xl p-3 border-2 border-[#e2e2e2] flex items-center gap-2.5">
+        <span class="w-7 h-7 rounded-lg bg-[#f6f6f6] text-[#595959] font-extrabold text-sm flex items-center justify-center shrink-0">4</span>
+        <div class="min-w-0">
+          <div class="text-[11px] uppercase tracking-wider text-[#595959] font-bold">Paso 4</div>
+          <div class="text-xs sm:text-sm font-bold truncate">Causa y Tiempo</div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- PASO 1: ELEGIR TIPO DE EQUIPO -->
+    <section id="sectionStep1" class="bg-[#ffffff] rounded-2xl border border-[#e2e2e2] shadow-xs p-4 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <span class="inline-block text-xs font-extrabold uppercase tracking-wider text-[#b41f25] bg-[#fdf2f2] border border-[#f3c5c7] px-2.5 py-0.5 rounded-full mb-1">
+            Paso 1 de 4
+          </span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-[#1f1f1f]">
+            Elegí el tipo de equipo que intervino
+          </h2>
+          <p class="text-xs sm:text-sm text-[#595959]">
+            Tocá una categoría para filtrar las empresas y unidades disponibles.
+          </p>
+        </div>
+        <div id="selectedTypeSummary" class="hidden items-center gap-2 bg-[#b41f25] text-[#ffffff] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">
+          <i class="ph-fill ph-check-circle text-[#ffffff]"></i>
+          <span id="selectedTypeLabel"></span>
+        </div>
+      </div>
+
+      <div id="equipmentTypesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3"></div>
+    </section>
+
+    <!-- PASO 2: ELEGIR EMPRESA / ASIGNACIÓN -->
+    <section id="sectionStep2" class="bg-[#ffffff] rounded-2xl border border-[#e2e2e2] shadow-xs p-4 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <span class="inline-block text-xs font-extrabold uppercase tracking-wider text-[#b41f25] bg-[#fdf2f2] border border-[#f3c5c7] px-2.5 py-0.5 rounded-full mb-1">
+            Paso 2 de 4
+          </span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-[#1f1f1f]">
+            Elegí la empresa / asignación
+          </h2>
+          <p id="step2Subtitle" class="text-xs sm:text-sm text-[#595959]">
+            Seleccioná una empresa para ver los equipos asignados.
+          </p>
+        </div>
+
+        <button
+          id="btnShowAllCompanies"
+          type="button"
+          class="text-xs font-bold px-3 py-2 rounded-xl border border-[#d6d6d6] bg-[#ffffff] hover:bg-[#f6f6f6] text-[#1f1f1f] transition cursor-pointer"
+        >
+          Ver todas las empresas
+        </button>
+      </div>
+
+      <div id="companiesGrid" class="flex flex-wrap gap-2.5"></div>
+    </section>
+
+    <!-- PASO 3: ELEGIR EQUIPO PARTICULAR -->
+    <section id="sectionStep3" class="bg-[#ffffff] rounded-2xl border border-[#e2e2e2] shadow-xs p-4 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <span class="inline-block text-xs font-extrabold uppercase tracking-wider text-[#b41f25] bg-[#fdf2f2] border border-[#f3c5c7] px-2.5 py-0.5 rounded-full mb-1">
+            Paso 3 de 4
+          </span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-[#1f1f1f]">
+            Elegí el equipo particular
+          </h2>
+          <p id="step3Subtitle" class="text-xs sm:text-sm text-[#595959]">
+            Mostrando equipos según tu selección actual.
+          </p>
+        </div>
+
+        <div class="relative w-full sm:w-64">
+          <i class="ph-bold ph-funnel absolute left-3 top-1/2 -translate-y-1/2 text-[#737373]"></i>
+          <input
+            id="filterEquipmentInput"
+            type="text"
+            placeholder="Filtrar modelo, marca o interno..."
+            class="w-full pl-9 pr-3 py-2 rounded-xl bg-[#ffffff] border border-[#d6d6d6] focus:border-[#b41f25] outline-none text-sm text-[#1f1f1f]"
+          />
+        </div>
+      </div>
+
+      <div id="equipmentsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </section>
+
+    <!-- PASO 4: CAUSAS / REPARACIONES, TIEMPO Y REGISTRO -->
+    <section id="sectionStep4" class="bg-[#ffffff] rounded-2xl border-2 border-[#b41f25] shadow-md p-4 sm:p-6 space-y-6">
+      <div class="border-b border-[#e2e2e2] pb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <span class="inline-block text-xs font-extrabold uppercase tracking-wider text-[#ffffff] bg-[#b41f25] px-2.5 py-0.5 rounded-full mb-1">
+            Paso 4 de 4 · Detalle de Intervención
+          </span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-[#1f1f1f]">
+            ¿Qué trabajo se hizo y cuánto tiempo estuvieron allí?
+          </h2>
+          <p class="text-xs sm:text-sm text-[#595959]">
+            Marcá una o varias causas comunes, agregá trabajos no listados y cargá el tiempo empleado.
+          </p>
+        </div>
+
+        <div id="selectedEquipmentBanner" class="bg-[#b41f25] text-[#ffffff] rounded-2xl p-3.5 sm:p-4 flex items-center gap-3.5 lg:min-w-[340px] shadow-xs">
+          <div class="w-11 h-11 rounded-xl bg-[#ffffff]/15 border border-[#ffffff]/30 text-[#ffffff] flex items-center justify-center text-xl shrink-0">
+            <i class="ph-bold ph-truck"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-[11px] uppercase tracking-wider text-[#ffffff]/80 font-bold">Equipo seleccionado</div>
+            <div id="bannerEquipmentTitle" class="text-sm sm:text-base font-extrabold text-[#ffffff] truncate">
+              Ningún equipo elegido aún
+            </div>
+            <div id="bannerEquipmentMeta" class="text-xs text-[#ffffff]/90 truncate">
+              Seleccioná uno arriba o usá el buscador rápido
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUBSECCIÓN 4A: CAUSAS / REPARACIONES -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-extrabold text-[#1f1f1f] flex items-center gap-2">
+              <i class="ph-bold ph-list-checks text-[#b41f25] text-lg"></i>
+              Causas / Reparaciones realizadas
+              <span class="text-[#b41f25]">*</span>
+            </h3>
+            <p id="causesContextHint" class="text-xs text-[#595959]">
+              Incluye fallas frecuentes como Mangueras, Service y Calentamiento, adaptadas al tipo de equipo.
+            </p>
+          </div>
+
+          <button
+            id="btnToggleCustomCause"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#b41f25] hover:bg-[#96181d] text-[#ffffff] shadow-xs transition cursor-pointer"
+          >
+            <i class="ph-bold ph-plus-circle text-base"></i>
+            Agregar trabajo no listado
+          </button>
+        </div>
+
+        <!-- Panel para agregar trabajo no listado -->
+        <div id="customCausePanel" class="hidden bg-[#fdf2f2] border-2 border-[#b41f25] rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <label for="customCauseInput" class="text-xs sm:text-sm font-extrabold text-[#1f1f1f]">
+              Nuevo trabajo o causa no descrita en la lista:
+            </label>
+            <button
+              id="btnCloseCustomCause"
+              type="button"
+              class="text-xs font-bold text-[#595959] hover:text-[#b41f25] cursor-pointer"
+            >
+              Cerrar ✕
+            </button>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input
+              id="customCauseInput"
+              type="text"
+              placeholder="Ej.: Cambio de bulbo de temperatura, Soldadura de soporte, Pérdida en bomba..."
+              class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#ffffff] border border-[#d6d6d6] focus:border-[#b41f25] outline-none text-sm font-medium text-[#1f1f1f]"
+            />
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-[#1f1f1f] px-2 select-none cursor-pointer">
+              <input id="saveCustomCausePermanent" type="checkbox" checked class="w-4 h-4 rounded accent-[#b41f25]" />
+              Guardar en frecuentes
+            </label>
+            <button
+              id="btnConfirmCustomCause"
+              type="button"
+              class="px-4 py-2.5 rounded-xl bg-[#b41f25] hover:bg-[#96181d] text-[#ffffff] text-sm font-bold transition cursor-pointer shrink-0"
+            >
+              Añadir y marcar
+            </button>
+          </div>
+        </div>
+
+        <div id="causesChipsContainer" class="flex flex-wrap gap-2"></div>
+
+        <div id="selectedCausesBar" class="hidden bg-[#fdf2f2] border border-[#f3c5c7] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm space-y-1">
+          <div>
+            <span class="font-bold text-[#1f1f1f]">Seleccionadas: </span>
+            <span id="selectedCausesListText" class="font-bold text-[#b41f25]"></span>
+          </div>
+          <div id="selectedExtraCausesRow" class="hidden">
+            <span class="font-bold text-[#1f1f1f]">Trabajos no listados: </span>
+            <span id="selectedExtraCausesText" class="font-bold text-[#b41f25]"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUBSECCIÓN 4B: TIEMPO EN EL LUGAR Y DATOS DEL MECÁNICO -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2 border-t border-[#eeeeee]">
+        <!-- Tiempo que estuvieron allí -->
+        <div class="lg:col-span-6 bg-[#fafafa] border border-[#e2e2e2] rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm sm:text-base font-extrabold text-[#1f1f1f] flex items-center gap-2">
+              <i class="ph-bold ph-clock text-[#b41f25] text-lg"></i>
+              Tiempo que estuvieron allí <span class="text-[#b41f25]">*</span>
+            </h3>
+            <span id="totalTimeBadge" class="px-2.5 py-1 rounded-lg bg-[#b41f25] text-[#ffffff] text-xs font-extrabold">
+              Total: 0 h 00 min
+            </span>
+          </div>
+
+          <!-- Atajos rápidos de tiempo -->
+          <div class="flex flex-wrap gap-1.5">
+            <span class="text-xs font-semibold text-[#595959] self-center mr-1">Rápido:</span>
+            <button type="button" data-quick-mins="30" class="quick-time-btn px-2.5 py-1 rounded-lg bg-[#ffffff] hover:bg-[#fdf2f2] border border-[#d6d6d6] hover:border-[#b41f25] text-xs font-bold text-[#1f1f1f] cursor-pointer">+30 min</button>
+            <button type="button" data-quick-mins="60" class="quick-time-btn px-2.5 py-1 rounded-lg bg-[#ffffff] hover:bg-[#fdf2f2] border border-[#d6d6d6] hover:border-[#b41f25] text-xs font-bold text-[#1f1f1f] cursor-pointer">+1 h</button>
+            <button type="button" data-quick-mins="120" class="quick-time-btn px-2.5 py-1 rounded-lg bg-[#ffffff] hover:bg-[#fdf2f2] border border-[#d6d6d6] hover:border-[#b41f25] text-xs font-bold text-[#1f1f1f] cursor-pointer">+2 h</button>
+            <button type="button" data-quick-mins="240" class="quick-time-btn px-2.5 py-1 rounded-lg bg-[#ffffff] hover:bg-[#fdf2f2] border border-[#d6d6d6] hover:border-[#b41f25] text-xs font-bold text-[#1f1f1f] cursor-pointer">+4 h</button>
+            <button type="button" data-quick-mins="480" class="quick-time-btn px-2.5 py-1 rounded-lg bg-[#ffffff] hover:bg-[#fdf2f2] border border-[#d6d6d6] hover:border-[#b41f25] text-xs font-bold text-[#1f1f1f] cursor-pointer">+8 h</button>
+            <button type="button" id="btnClearTime" class="px-2.5 py-1 rounded-lg bg-[#ffffff] hover:bg-[#f6f6f6] border border-[#d6d6d6] text-xs font-bold text-[#595959] cursor-pointer">0</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="hoursInput" class="block text-xs font-bold text-[#1f1f1f] mb-1">Horas</label>
+              <input
+                id="hoursInput"
+                type="number"
+                min="0"
+                max="200"
+                step="1"
+                value="0"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#ffffff] border-2 border-[#d6d6d6] focus:border-[#b41f25] outline-none text-base font-extrabold text-[#1f1f1f]"
+              />
+            </div>
+
+            <div>
+              <label for="minutesInput" class="block text-xs font-bold text-[#1f1f1f] mb-1">Minutos</label>
+              <select
+                id="minutesInput"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#ffffff] border-2 border-[#d6d6d6] focus:border-[#b41f25] outline-none text-base font-extrabold text-[#1f1f1f]"
+              >
+                <option value="0" selected>00 min</option>
+                <option value="15">15 min</option>
+                <option value="20">20 min</option>
+                <option value="30">30 min</option>
+                <option value="40">40 min</option>
+                <option value="45">45 min</option>
+                <option value="50">50 min</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Hora inicio y hora fin opcionales -->
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <label for="startTimeInput" class="block text-xs font-bold text-[#595959] mb-1">Hora inicio (opcional)</label>
+              <input
+                id="startTimeInput"
+                type="time"
+                class="w-full px-3 py-2 rounded-xl bg-[#ffffff] border border-[#d6d6d6] focus:border-[#b41f25] outline-none text-sm font-medium text-[#1f1f1f]"
+              />
+            </div>
+            <div>
+              <label for="endTimeInput" class="block text-xs font-bold text-[#595959] mb-1">Hora fin (opcional)</label>
+              <input
+                id="endTimeInput"
+                type="time"
+                class="w-full px-3 py-2 rounded-xl bg-[#ffffff] border border-[#d6d6d6] focus:border-[#b41f25] outline-none text-sm font-medium text-[#1f1f1f]"
+              />
+            </div>
+          </div>
+
+          <p class="text-[11px] text-[#595959]">
+            Equivale a <span id="decimalHoursPreview" class="font-bold text-[#1f1f1f]">0.00</span> h (<span id="totalMinutesPreview" class="font-bold text-[#1f1f1f]">0</span> min).
+          </p>
+        </div>
+
+        <!-- Mecánico, turno/frente, fecha y observaciones -->
+        <div class="lg:col-span-6 bg-[#fafafa] border border-[#e2e2e2] rounded-2xl p-4 space-y-3">
+          <h3 class="text-sm sm:text-base font-extrabold text-[#1f1f1f] flex items-center gap-2">
+            <i class="ph-bold ph-user-gear text-[#b41f25] text-lg"></i>
+            Mecánico, turno/frente y observaciones
+          </h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="mechanicNameInput" class="block text-xs font-bold text-[#1f1f1f] mb-1">Nombre del mecánico</label>
+              <input
+                id="mechanicNameInput"
+                type="text"
+                placeholder="Ej.: Juan Pérez"
+                class="w-full px-3 py-2 rounded-xl bg-[#ffffff] border border-[#d6d6d6] focus:border-[#b41f25] outline-none text-sm font-medium text-[#1f1f1f]"
+              />
+            </div>
+
+            <div>
+              <label for="shiftFrontInput" class="block text-xs font-bold text-[#1f1f1f] mb-1">Turno / Frente</label>
+              <input
+                id="shiftFrontInput"
+                type="text"
+                placeholder="Ej.: Turno Mañana · Frente Norte"
+                class="w-full px-3 py-2 rounded-xl bg-[#ffffff] border border-[#d6d6d6] focus:border-[#b41f25] outline-none text-sm font-medium text-[#1f1f1f]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="interventionDateInput" class="block text-xs font-bold text-[#1f1f1f] mb-1">Fecha / Hora de registro</label>
+            <input
+              id="interventionDateInput"
+              type="datetime-local"
+              class="w-full px-3 py-2 rounded-xl bg-[#ffffff] border border-[#d6d6d6] focus:border-[#b41f25] outline-none text-sm font-medium text-[#1f1f1f]"
+            />
+          </div>
+
+          <div>
+            <label for="notesInput" class="block text-xs font-bold text-[#1f1f1f] mb-1">Observaciones / Repuestos usados</label>
+            <input
+              id="notesInput"
+              type="text"
+              placeholder="Ej.: Se cambió manguera hidráulica de brazo y se completó refrigerante..."
+              class="w-full px-3 py-2 rounded-xl bg-[#ffffff] border border-[#d6d6d6] focus:border-[#b41f25] outline-none text-sm font-medium text-[#1f1f1f]"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTÓN PRINCIPAL DE REGISTRO -->
+      <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="text-xs text-[#595959]">
+          Se envía a la hoja <strong class="text-[#1f1f1f]">Intervenciones</strong> de Google Sheets y queda guardado en el historial local.
+        </div>
+
+        <button
+          id="btnSubmitIntervention"
+          type="button"
+          class="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-[#b41f25] hover:bg-[#96181d] active:scale-[0.99] text-[#ffffff] font-extrabold text-sm sm:text-base shadow-md transition cursor-pointer shrink-0"
+        >
+          <i class="ph-bold ph-paper-plane-right text-[#ffffff] text-xl"></i>
+          <span>Registrar Intervención</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- HISTORIAL DE REGISTROS -->
+    <section class="bg-[#ffffff] rounded-2xl border border-[#e2e2e2] shadow-xs p-4 sm:p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-extrabold text-[#1f1f1f] flex items-center gap-2">
+            <i class="ph-bold ph-table text-[#b41f25] text-xl"></i>
+            Registros cargados (<span id="recordsCountLabel">0</span>)
+          </h2>
+          <p class="text-xs sm:text-sm text-[#595959]">
+            Historial local del dispositivo. Reenviá pendientes o exportá a CSV.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btnRetryPending"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-[#fdf2f2] hover:bg-[#f9e1e2] text-[#b41f25] border border-[#f3c5c7] transition cursor-pointer"
+          >
+            <i class="ph-bold ph-cloud-arrow-up"></i>
+            Reenviar pendientes
+          </button>
+
+          <button
+            id="btnExportCsv"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-[#ffffff] hover:bg-[#f6f6f6] text-[#1f1f1f] border border-[#d6d6d6] transition cursor-pointer"
+          >
+            <i class="ph-bold ph-file-csv"></i>
+            Exportar CSV
+          </button>
+
+          <button
+            id="btnClearHistory"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-[#ffffff] hover:bg-[#fdf2f2] text-[#b41f25] border border-[#e2e2e2] hover:border-[#b41f25] transition cursor-pointer"
+          >
+            <i class="ph-bold ph-trash"></i>
+            Borrar historial
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-[#e2e2e2]">
+        <table class="w-full text-left border-collapse min-w-[780px]">
+          <thead>
+            <tr class="bg-[#b41f25] text-[#ffffff] text-xs uppercase tracking-wider">
+              <th class="py-3 px-3.5 font-bold">Fecha / Hora</th>
+              <th class="py-3 px-3.5 font-bold">Interno / Patente</th>
+              <th class="py-3 px-3.5 font-bold">Tipo / Marca</th>
+              <th class="py-3 px-3.5 font-bold">Empresa</th>
+              <th class="py-3 px-3.5 font-bold">Causas / Trabajos</th>
+              <th class="py-3 px-3.5 font-bold">Tiempo</th>
+              <th class="py-3 px-3.5 font-bold">Mecánico / Turno</th>
+              <th class="py-3 px-3.5 font-bold">Estado Sheet</th>
+            </tr>
+          </thead>
+          <tbody id="recordsTableBody" class="divide-y divide-[#eeeeee] text-xs sm:text-sm bg-[#ffffff]">
+            <tr>
+              <td colspan="8" class="py-8 text-center text-[#595959] font-medium">
+                Todavía no hay intervenciones registradas en este dispositivo.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL DE CONFIGURACIÓN GOOGLE SHEETS -->
+  <div id="sheetConfigModal" class="hidden fixed inset-0 z-50 bg-[#1f1f1f]/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-[#ffffff] rounded-2xl border border-[#e2e2e2] shadow-2xl max-w-2xl w-full p-5 sm:p-6 space-y-4 my-auto">
+      <div class="flex items-start justify-between gap-3 border-b border-[#e2e2e2] pb-3.5">
+        <div>
+          <span class="inline-block text-xs font-extrabold uppercase tracking-wider text-[#b41f25] bg-[#fdf2f2] border border-[#f3c5c7] px-2.5 py-0.5 rounded-full mb-1">
+            Google Sheets · Hoja "Intervenciones"
+          </span>
+          <h3 class="text-lg sm:text-xl font-extrabold text-[#1f1f1f]">
+            Endpoint de Google Apps Script
+          </h3>
+          <p class="text-xs sm:text-sm text-[#595959]">
+            Ya viene preconfigurada tu URL de implementación. Podés verificarla o cambiarla si publicás una nueva.
+          </p>
+        </div>
+        <button
+          id="btnCloseSheetModal"
+          type="button"
+          class="w-9 h-9 rounded-xl bg-[#f6f6f6] hover:bg-[#e8e8e8] text-[#1f1f1f] flex items-center justify-center font-bold cursor-pointer shrink-0"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-2">
+        <label for="googleScriptUrlInput" class="block text-xs sm:text-sm font-extrabold text-[#1f1f1f]">
+          URL Web App (/exec)
+        </label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            id="googleScriptUrlInput"
+            type="url"
+            class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#ffffff] border-2 border-[#d6d6d6] focus:border-[#b41f25] outline-none text-xs sm:text-sm font-mono text-[#1f1f1f]"
+          />
+          <button
+            id="btnSaveSheetUrl"
+            type="button"
+            class="px-4 py-2.5 rounded-xl bg-[#b41f25] hover:bg-[#96181d] text-[#ffffff] font-extrabold text-sm transition cursor-pointer shrink-0"
+          >
+            Guardar URL
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-[#fafafa] border border-[#e2e2e2] rounded-xl p-3.5 text-xs text-[#595959] space-y-1">
+        <div class="font-bold text-[#1f1f1f]">Campos enviados al script:</div>
+        <div class="font-mono text-[11px] leading-relaxed text-[#1f1f1f]">
+          id, fechaHora, mecanico, turno, nroEquipo, tipoEquipo, marca, modelo, interno, empresa, causas, trabajosExtra, horaInicio, horaFin, tiempoMinutos, tiempoHoras, observaciones
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LÓGICA DE LA APLICACIÓN -->
+  <script>
+    const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbxq3QLGLjjk8m_Gl7mzUMqnyLwPHDW412ZDmzwZCY52PvWQZOoLu2NwF6JAJxiCX-5R/exec";
+
+    // Listado completo de los 102 equipos BSD
+    const EQUIPMENT_DATA = [
+      { n: 1, tipo: "CAMION", marca: "ZOOMLION", modelo: "ZT115G", aux: "C044", interno: "CAM 01", empresa: "AB" },
+      { n: 2, tipo: "CAMION", marca: "ZOOMLION", modelo: "ZT115G", aux: "C030", interno: "CAM 02", empresa: "AB" },
+      { n: 3, tipo: "CAMION", marca: "SANY", modelo: "SKT90S", aux: "INT-253 (23)", interno: "CAM 03", empresa: "BSD" },
+      { n: 4, tipo: "CAMION", marca: "SANY", modelo: "SKT90S", aux: "INT-254 (27)", interno: "CAM 04", empresa: "BSD" },
+      { n: 5, tipo: "CAMION", marca: "SANY", modelo: "SKT90S", aux: "11", interno: "CAM 05", empresa: "BSD" },
+      { n: 6, tipo: "CAMION", marca: "SANY", modelo: "SKT90S", aux: "INT-255 (17)", interno: "CAM 06", empresa: "BSD" },
+      { n: 7, tipo: "CAMION", marca: "SANY", modelo: "SKT90S", aux: "INT-271 (42)", interno: "CAM 07", empresa: "BSD" },
+      { n: 8, tipo: "CAMION", marca: "SANY", modelo: "SKT90S", aux: "INT-252", interno: "CAM 08", empresa: "BSD" },
+      { n: 9, tipo: "CAMION", marca: "SANY", modelo: "SKT90S", aux: "INT-273 (18)", interno: "CAM 09", empresa: "BSD" },
+      { n: 10, tipo: "CAMION", marca: "ZOOMLION", modelo: "ZT115G", aux: "INT-284", interno: "CAM 10", empresa: "BSD" },
+      { n: 11, tipo: "CAMION", marca: "ZOOMLION", modelo: "ZT115G", aux: "ZOOM-02", interno: "CAM 11", empresa: "BSD" },
+      { n: 12, tipo: "CAMION", marca: "IVECO", modelo: "TRAKKER 500 E5", aux: "C18", interno: "CAM 12", empresa: "SMG" },
+      { n: 13, tipo: "CAMION", marca: "XCMG", modelo: "NXG5480DT", aux: "C33", interno: "CAM 13", empresa: "SMG" },
+      { n: 14, tipo: "CAMION", marca: "XCMG", modelo: "NXG5480DT", aux: "C32", interno: "CAM 14", empresa: "SMG" },
+      { n: 15, tipo: "CAMION", marca: "XCMG", modelo: "NXG5480DT", aux: "C34", interno: "CAM 15", empresa: "SMG" },
+      { n: 16, tipo: "CAMION", marca: "XCMG", modelo: "NXG5480DT", aux: "C31", interno: "CAM 16", empresa: "SMG" },
+      { n: 17, tipo: "CAMION", marca: "XCMG", modelo: "NXG5480DT", aux: "C25", interno: "CAM 17", empresa: "SMG" },
+      { n: 18, tipo: "CAMION REGADOR", marca: "ASTRA", modelo: "66.38", aux: "CM 66", interno: "REG 01", empresa: "AB" },
+      { n: 19, tipo: "CAMION REGADOR", marca: "DONGFENG", modelo: "VL 270", aux: "11", interno: "REG 02", empresa: "AB" },
+      { n: 20, tipo: "CAMION REGADOR SEMI", marca: "IVECO", modelo: "440", aux: "B012 (AC 043 SL)", interno: "REG 03", empresa: "AB" },
+      { n: 21, tipo: "CAMION REGADOR SEMI", marca: "MERCEDES BENZ", modelo: "ATEGO 1729", aux: "AH 282 NN", interno: "REG 04", empresa: "SMG" },
+      { n: 22, tipo: "CAMION REGADOR SEMI", marca: "MERCEDES BENZ", modelo: "ATEGO 1729", aux: "B030 (AF 529 JL)", interno: "REG 05", empresa: "AB" },
+      { n: 23, tipo: "CAMION REGADOR", marca: "IVECO", modelo: "240-280", aux: "sin interno (AF 144 TX)", interno: "REG 06", empresa: "BSD" },
+      { n: 24, tipo: "CAMION REGADOR", marca: "IVECO", modelo: "440", aux: "INT-209 (AC 429 QJ)", interno: "REG 07", empresa: "BSD" },
+      { n: 25, tipo: "CAMION REGADOR", marca: "IVECO", modelo: "440 EUROTRONIC", aux: "INT-210 (AC 429 QH)", interno: "REG 08", empresa: "BSD" },
+      { n: 26, tipo: "CAMION REGADOR", marca: "DONGFENG", modelo: "VL 270", aux: "C-30", interno: "REG 09", empresa: "SMG" },
+      { n: 27, tipo: "CAMION REGADOR SEMI", marca: "IVECO", modelo: "440", aux: "C17 (AD 210 GD)", interno: "REG 10", empresa: "SMG" },
+      { n: 28, tipo: "CAMION REGADOR SEMI", marca: "MERCEDES BENZ", modelo: "ATEGO 1729", aux: "", interno: "REG 11", empresa: "SMG" },
+      { n: 29, tipo: "CARGADORA", marca: "XCMG", modelo: "XC968", aux: "K067", interno: "PAL 01", empresa: "AB" },
+      { n: 30, tipo: "CARGADORA", marca: "XCMG", modelo: "XC948", aux: "K056", interno: "PAL 02", empresa: "AB" },
+      { n: 31, tipo: "CARGADORA", marca: "DOOSAN", modelo: "DL 550", aux: "sin interno", interno: "PAL 03", empresa: "BSD" },
+      { n: 32, tipo: "CARGADORA", marca: "XCMG", modelo: "XC958", aux: "M35", interno: "PAL 04", empresa: "SMG" },
+      { n: 33, tipo: "CARGADORA", marca: "DISD", modelo: "SD300", aux: "", interno: "PAL 05", empresa: "BSD" },
+      { n: 34, tipo: "CARGADORA", marca: "SEM", modelo: "655D", aux: "", interno: "PAL 06", empresa: "BSD" },
+      { n: 35, tipo: "CARGADORA", marca: "XCMG", modelo: "ZL50GN", aux: "", interno: "PAL 07", empresa: "AB" },
+      { n: 36, tipo: "RETROPALA", marca: "SANY", modelo: "BHL 75", aux: "-", interno: "REPAL 01", empresa: "AB" },
+      { n: 37, tipo: "RETROPALA", marca: "DEERE", modelo: "310L", aux: "-", interno: "REPAL 02", empresa: "BSD" },
+      { n: 38, tipo: "EXCAVADORA HIDRÁULICA", marca: "ZOOMLION", modelo: "ZE370E", aux: "K051", interno: "EXC 01", empresa: "AB" },
+      { n: 39, tipo: "EXCAVADORA HIDRÁULICA", marca: "VOLVO", modelo: "??", aux: "EC4800L", interno: "EXC 02", empresa: "BSD" },
+      { n: 40, tipo: "EXCAVADORA HIDRÁULICA", marca: "DOOSA", modelo: "802", aux: "", interno: "EXC 03", empresa: "BSD" },
+      { n: 41, tipo: "EXCAVADORA HIDRÁULICA", marca: "ZOOMLION", modelo: "ZE370E", aux: "M41", interno: "EXC 04", empresa: "SMG" },
+      { n: 42, tipo: "EXCAVADORA HIDRÁULICA", marca: "ZOOMLION", modelo: "ZE370E", aux: "M-43", interno: "EXC 05", empresa: "SMG" },
+      { n: 43, tipo: "EXCAVADORA HIDRÁULICA", marca: "ZOOMLION", modelo: "ZE370E", aux: "M-44", interno: "EXC 06", empresa: "SMG" },
+      { n: 44, tipo: "EXCAVADORA HIDRÁULICA", marca: "CAT", modelo: "336", aux: "", interno: "EXC 07", empresa: "BSD" },
+      { n: 45, tipo: "MOTONIVELADORA", marca: "SHANTUI", modelo: "SG 21-3", aux: "K004", interno: "MOT 01", empresa: "AB" },
+      { n: 46, tipo: "MOTONIVELADORA", marca: "CAT", modelo: "140 GC", aux: "INT-351", interno: "MOT 02", empresa: "BSD" },
+      { n: 47, tipo: "MOTONIVELADORA", marca: "CAT", modelo: "140K", aux: "INT-356", interno: "MOT 03", empresa: "BSD" },
+      { n: 48, tipo: "MOTONIVELADORA", marca: "CAT", modelo: "140K", aux: "INT-370", interno: "MOT 04", empresa: "BSD" },
+      { n: 49, tipo: "MOTONIVELADORA", marca: "JOHN DEERE", modelo: "770G", aux: "851", interno: "MOT 05", empresa: "BSD" },
+      { n: 50, tipo: "MOTONIVELADORA", marca: "CAT", modelo: "140 GC", aux: "M38", interno: "MOT 06", empresa: "SMG" },
+      { n: 51, tipo: "MOTONIVELADORA", marca: "HIDROMEK", modelo: "MG 460", aux: "", interno: "MOT 07", empresa: "BSD" },
+      { n: 52, tipo: "MOTONIVELADORA", marca: "CAT", modelo: "", aux: "M26", interno: "MOT 08", empresa: "SMG" },
+      { n: 53, tipo: "MOTONIVELADORA", marca: "XCMG", modelo: "GR 180", aux: "K070", interno: "MOT 09", empresa: "AB" },
+      { n: 54, tipo: "MOTONIVELADORA", marca: "XCMG", modelo: "GR 180", aux: "M-49", interno: "MOT 10", empresa: "SMG" },
+      { n: 55, tipo: "MOTONIVELADORA", marca: "CAT", modelo: "140 K", aux: "", interno: "MOT 11", empresa: "SMG" },
+      { n: 56, tipo: "RODILLO", marca: "XCMG", modelo: "XS143J", aux: "K041", interno: "ROD 01", empresa: "AB" },
+      { n: 57, tipo: "RODILLO", marca: "CAT", modelo: "CS533E", aux: "sin interno", interno: "ROD 02", empresa: "BSD" },
+      { n: 58, tipo: "RODILLO", marca: "CAT", modelo: "VS54B", aux: "INT-331", interno: "ROD 03", empresa: "BSD" },
+      { n: 59, tipo: "RODILLO", marca: "SANY", modelo: "CS533E", aux: "INT-369", interno: "ROD 04", empresa: "BSD" },
+      { n: 60, tipo: "RODILLO", marca: "SANY", modelo: "", aux: "M3", interno: "ROD 05", empresa: "BSD" },
+      { n: 61, tipo: "RODILLO", marca: "BOMAG", modelo: "BW 211 D", aux: "sin interno", interno: "ROD 06", empresa: "SMG" },
+      { n: 62, tipo: "RODILLO", marca: "XCMG", modelo: "XS143J", aux: "M29", interno: "ROD 07", empresa: "SMG" },
+      { n: 63, tipo: "RODILLO", marca: "CASE", modelo: "1107 FX-D", aux: "VC 20", interno: "ROD 08", empresa: "AB (AGV)" },
+      { n: 64, tipo: "RODILLO", marca: "XCMG", modelo: "1107 FX-D", aux: "M48", interno: "ROD 09", empresa: "SMG" },
+      { n: 65, tipo: "RODILLO", marca: "LOBOL", modelo: "FY12S", aux: "", interno: "ROD 10", empresa: "SMG" },
+      { n: 66, tipo: "MANIPULADOR", marca: "HAULOTTE", modelo: "HTL 4017", aux: "25", interno: "MAN 01", empresa: "BSD" },
+      { n: 67, tipo: "TOPADORA", marca: "JOHN DEERE", modelo: "850J-II", aux: "sin interno", interno: "TOP 01", empresa: "BSD" },
+      { n: 68, tipo: "TOPADORA", marca: "", modelo: "TO-14 SD32", aux: "", interno: "TOP 02", empresa: "AB (AGV)" },
+      { n: 69, tipo: "TOPADORA", marca: "XCMG", modelo: "TY320", aux: "", interno: "TOP 03", empresa: "AB" },
+      { n: 70, tipo: "TOPADORA", marca: "KOMATSU", modelo: "", aux: "", interno: "TOP 04", empresa: "AB" },
+      { n: 71, tipo: "COMBI", marca: "MERCEDES BENZ", modelo: "SPRINTER 414 CDI", aux: "AG 807 LO", interno: "BUS 01", empresa: "AB" },
+      { n: 72, tipo: "COMBI", marca: "MERCEDES BENZ", modelo: "SPRINTER 516 CDI", aux: "1", interno: "BUS 02", empresa: "AB" },
+      { n: 73, tipo: "COMBI", marca: "MERCEDES BENZ", modelo: "SPRINTER 516 CDI (19 ASIENTOS)", aux: "2", interno: "BUS 03", empresa: "AB" },
+      { n: 74, tipo: "COMBI", marca: "FORD", modelo: "TRANSIT (17 ASIENTOS)", aux: "", interno: "BUS 04", empresa: "AB" },
+      { n: 75, tipo: "COMBI", marca: "IVECO", modelo: "DAILY (16 ASIENTOS)", aux: "", interno: "BUS 05", empresa: "AB" },
+      { n: 76, tipo: "COLECTIVO", marca: "ATACAMA", modelo: "", aux: "", interno: "BUS 06", empresa: "SMG" },
+      { n: 77, tipo: "CAMION COMBUSTIBLE", marca: "IVECO", modelo: "EVO 170E28", aux: "AH 162 HH", interno: "GAS 01", empresa: "SMG" },
+      { n: 78, tipo: "CAMION LUBRICANTE", marca: "ISUZU", modelo: "NPR 5.2 TDI 75 CHASIS LARGO", aux: "INT-242", interno: "LUB 01", empresa: "BSD" },
+      { n: 79, tipo: "LUMINARIA", marca: "ALLMAND", modelo: "NIGHT-LITE-PRO II", aux: "sin interno", interno: "LUM 01", empresa: "AB" },
+      { n: 80, tipo: "LUMINARIA", marca: "GENERAC MOBILE PRODUCTS", modelo: "VT8K-LED", aux: "2", interno: "LUM 02", empresa: "AB" },
+      { n: 81, tipo: "LUMINARIA", marca: "GENERAC MOBILE PRODUCTS", modelo: "VT8K-LED", aux: "sin interno", interno: "LUM 03", empresa: "AB" },
+      { n: 82, tipo: "LUMINARIA", marca: "HIMOINSA", modelo: "LTA8", aux: "1", interno: "LUM 04", empresa: "AB" },
+      { n: 83, tipo: "LUMINARIA", marca: "HIMOINSA", modelo: "LTA8", aux: "2", interno: "LUM 05", empresa: "AB" },
+      { n: 84, tipo: "LUMINARIA", marca: "HIMOINSA", modelo: "LTA8", aux: "3", interno: "LUM 06", empresa: "AB" },
+      { n: 85, tipo: "LUMINARIA", marca: "HIMOINSA", modelo: "LTA8", aux: "5", interno: "LUM 07", empresa: "AB" },
+      { n: 86, tipo: "LUMINARIA", marca: "", modelo: "", aux: "", interno: "LUM 08", empresa: "AB" },
+      { n: 87, tipo: "LUMINARIA", marca: "GENERAC MOBILE PRODUCTS", modelo: "VT8K-LED", aux: "sin interno", interno: "LUM 09", empresa: "ALQUILADO" },
+      { n: 88, tipo: "LUMINARIA", marca: "GENERAC MOBILE PRODUCTS", modelo: "VT8K-LED", aux: "sin interno", interno: "LUM 10", empresa: "ALQUILADO" },
+      { n: 89, tipo: "CAMIONETA", marca: "FORD", modelo: "RANGER", aux: "AH947OT", interno: "VL 01 UTE", empresa: "UTE" },
+      { n: 90, tipo: "CAMIONETA", marca: "FORD", modelo: "RANGER", aux: "AG990TD", interno: "VL 02 UTE", empresa: "UTE" },
+      { n: 91, tipo: "CAMIONETA", marca: "TOYOTA", modelo: "HILUX", aux: "AG904LF", interno: "VL 03 UTE", empresa: "UTE" },
+      { n: 92, tipo: "CAMIONETA", marca: "FORD", modelo: "RANGER", aux: "AI529LZ", interno: "VL 04 UTE", empresa: "UTE" },
+      { n: 93, tipo: "CAMIONETA", marca: "TOYOTA", modelo: "HILUX", aux: "AI571RG", interno: "VL 05 UTE", empresa: "UTE" },
+      { n: 94, tipo: "CAMIONETA", marca: "FORD", modelo: "RANGER", aux: "AG239KT", interno: "VL 06 UTE", empresa: "AB" },
+      { n: 95, tipo: "CAMIONETA", marca: "NISSAN", modelo: "FRONTIER", aux: "AG031LD", interno: "VL 07 AB", empresa: "AB" },
+      { n: 96, tipo: "CAMIONETA", marca: "NISSAN", modelo: "FRONTIER", aux: "AG181XB", interno: "VL 08 BSD", empresa: "BSD" },
+      { n: 97, tipo: "CAMIONETA", marca: "TOYOTA", modelo: "HILUX", aux: "AF452YA", interno: "VL 09 BSD", empresa: "BSD" },
+      { n: 98, tipo: "CAMIONETA", marca: "FORD", modelo: "RANGER", aux: "AF848YZ", interno: "VL 10 BSD", empresa: "SMG" },
+      { n: 99, tipo: "CAMIONETA", marca: "TOYOTA", modelo: "HILUX", aux: "AI175UE", interno: "VL 11 SMG", empresa: "SMG" },
+      { n: 100, tipo: "CAMIONETA", marca: "FORD", modelo: "RANGER", aux: "AG794TB", interno: "VL 12 SMG", empresa: "SMG" },
+      { n: 101, tipo: "CAMIONETA", marca: "NISSAN", modelo: "FRONTIER", aux: "AF144TI", interno: "VL 13 BSD", empresa: "BSD" },
+      { n: 102, tipo: "CAMIONETA", marca: "NISSAN", modelo: "FRONTIER", aux: "AI232DD", interno: "VL 14 UTE", empresa: "UTE" }
+    ];
+
+    const BASE_COMMON_CAUSES = ["Mangueras", "Service", "Calentamiento"];
+
+    const CAUSES_BY_EQUIPMENT_TYPE = {
+      "CAMION": [...BASE_COMMON_CAUSES, "Frenos / Aire", "Neumáticos / Cubiertas", "Sistema eléctrico / Alternador", "Embrague / Caja de cambios", "Hidráulico / Tolva", "Filtros / Combustible"],
+      "CAMION REGADOR": [...BASE_COMMON_CAUSES, "Bomba de agua / Riego", "Válvulas / Cañerías de riego", "Frenos / Aire", "Neumáticos / Cubiertas", "Sistema eléctrico / Alternador"],
+      "CAMION REGADOR SEMI": [...BASE_COMMON_CAUSES, "Bomba / Sistema de riego", "Quinta rueda / Acople semi", "Frenos / Aire de semi", "Neumáticos / Cubiertas", "Sistema eléctrico / Luces"],
+      "CARGADORA": [...BASE_COMMON_CAUSES, "Mangueras hidráulicas", "Cilindros / Pérdida hidráulica", "Transmisión / Convertidor", "Neumáticos / Cubiertas", "Cuchilla / Perno / Buje", "Sistema eléctrico / Sensores"],
+      "RETROPALA": [...BASE_COMMON_CAUSES, "Mangueras hidráulicas", "Cilindros / Pérdida hidráulica", "Pernos / Bujes / Articulación", "Sistema eléctrico / Batería", "Neumáticos / Cubiertas"],
+      "EXCAVADORA HIDRÁULICA": [...BASE_COMMON_CAUSES, "Mangueras hidráulicas", "Cilindros / Pérdida aceite hidráulico", "Tren de rodaje / Orugas", "Bomba hidráulica / Mandos", "Sistema eléctrico / Sensores", "Filtros / Combustible"],
+      "MOTONIVELADORA": [...BASE_COMMON_CAUSES, "Mangueras hidráulicas", "Vertedera / Cuchilla / Giro", "Tren delantero / Articulación", "Frenos / Transmisión", "Neumáticos / Cubiertas", "Sistema eléctrico"],
+      "RODILLO": [...BASE_COMMON_CAUSES, "Sistema de vibración / Hidráulico", "Mangueras hidráulicas", "Batería / Alternador / Eléctrico", "Dirección / Articulación", "Filtros / Aceite"],
+      "MANIPULADOR": [...BASE_COMMON_CAUSES, "Pluma / Cilindros hidráulicos", "Mangueras hidráulicas", "Estabilizadores / Sensores", "Neumáticos / Frenos", "Sistema eléctrico"],
+      "TOPADORA": [...BASE_COMMON_CAUSES, "Tren de rodaje / Orugas / Rodillos", "Hoja topadora / Ripper / Hidráulico", "Mangueras hidráulicas", "Transmisión / Mandos finales", "Sistema eléctrico / Arranque"],
+      "COMBI": [...BASE_COMMON_CAUSES, "Frenos / Pastillas / Discos", "Neumáticos / Pinchadura / Rotación", "Batería / Alternador / Arranque", "Suspensión / Tren delantero", "Puerta corrediza / Butacas / Climatización"],
+      "COLECTIVO": [...BASE_COMMON_CAUSES, "Frenos / Aire", "Neumáticos / Cubiertas", "Batería / Alternador / Eléctrico", "Suspensión / Dirección", "Aire acondicionado / Calefacción"],
+      "CAMION COMBUSTIBLE": [...BASE_COMMON_CAUSES, "Mangueras / Acople / Pistola", "Bomba de trasvase / Caudalímetro", "Válvulas / Pérdida de combustible", "Frenos / Aire", "Sistema eléctrico / Puesta a tierra"],
+      "CAMION LUBRICANTE": [...BASE_COMMON_CAUSES, "Mangueras / Carreteles / Acople", "Bombas de aceite / Grasa / Aire", "Tanques / Válvulas / Medidores", "Frenos / Aire", "Sistema eléctrico"],
+      "LUMINARIA": [...BASE_COMMON_CAUSES, "Reflectores LED / Torre de iluminación", "Generador / Motor auxiliar", "Batería / Alternador / Tablero eléctrico", "Cableado / Conexiones", "Filtros / Combustible"],
+      "CAMIONETA": [...BASE_COMMON_CAUSES, "Neumáticos / Pinchadura / Cubiertas", "Frenos / Tren delantero / Amortiguadores", "Batería / Alternador / Arranque", "Pérdida de fluidos / Aceite / Refrigerante", "Luces / Sistema eléctrico"]
+    };
+
+    const TYPE_ICONS = {
+      "CAMION": "ph-truck",
+      "CAMION REGADOR": "ph-drop",
+      "CAMION REGADOR SEMI": "ph-drop-half-bottom",
+      "CARGADORA": "ph-shovel",
+      "RETROPALA": "ph-wrench",
+      "EXCAVADORA HIDRÁULICA": "ph-gear-six",
+      "MOTONIVELADORA": "ph-ruler",
+      "RODILLO": "ph-cylinder",
+      "MANIPULADOR": "ph-arrows-out-line-vertical",
+      "TOPADORA": "ph-bulldozer",
+      "COMBI": "ph-van",
+      "COLECTIVO": "ph-bus",
+      "CAMION COMBUSTIBLE": "ph-gas-pump",
+      "CAMION LUBRICANTE": "ph-drop-half",
+      "LUMINARIA": "ph-lightbulb",
+      "CAMIONETA": "ph-car"
+    };
+
+    const STORAGE_KEYS = {
+      RECORDS: "bsd_taller_records_v2",
+      SHEET_URL: "bsd_taller_sheet_url_v2",
+      CUSTOM_CAUSES: "bsd_taller_custom_causes_v2",
+      MECHANIC_NAME: "bsd_taller_mechanic_name_v2",
+      SHIFT_FRONT: "bsd_taller_shift_front_v2"
+    };
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        console.error("Error leyendo localStorage:", e);
+        return fallback;
+      }
+    }
+
+    const state = {
+      selectedType: null,
+      selectedCompany: null,
+      showAllCompanies: false,
+      selectedEquipment: null,
+      selectedCauses: [],
+      customCauses: loadJson(STORAGE_KEYS.CUSTOM_CAUSES, []),
+      records: loadJson(STORAGE_KEYS.RECORDS, []),
+      sheetUrl: localStorage.getItem(STORAGE_KEYS.SHEET_URL) || DEFAULT_SHEET_URL,
+      equipmentFilterText: ""
+    };
+
+    function saveRecords() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(state.records));
+      } catch (e) {
+        console.error("Error guardando historial:", e);
+      }
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const styles = {
+        success: "bg-[#ffffff] text-[#1f1f1f] border-[#b41f25]",
+        error: "bg-[#b41f25] text-[#ffffff] border-[#1f1f1f]",
+        warning: "bg-[#ffffff] text-[#1f1f1f] border-[#b41f25]",
+        info: "bg-[#ffffff] text-[#1f1f1f] border-[#b41f25]"
+      };
+      const icons = {
+        success: "ph-check-circle text-[#b41f25]",
+        error: "ph-warning-circle text-[#ffffff]",
+        warning: "ph-warning text-[#b41f25]",
+        info: "ph-info text-[#b41f25]"
+      };
+
+      const el = document.createElement("div");
+      el.className = `flex items-center justify-between gap-3 px-4 py-3 rounded-xl border-2 shadow-md text-xs sm:text-sm font-semibold ${styles[type] || styles.info}`;
+      el.innerHTML = `
+        <div class="flex items-center gap-2.5">
+          <i class="ph-bold ${icons[type] || icons.info} text-lg shrink-0"></i>
+          <span>${escapeHtml(message)}</span>
+        </div>
+        <button type="button" class="opacity-70 hover:opacity-100 font-bold px-1 cursor-pointer">✕</button>
+      `;
+
+      el.querySelector("button").addEventListener("click", () => el.remove());
+      container.appendChild(el);
+
+      setTimeout(() => {
+        if (el.parentNode) el.remove();
+      }, 4500);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function formatEquipmentSubtitle(eq) {
+      const parts = [];
+      if (eq.marca) parts.push(eq.marca);
+      if (eq.modelo) parts.push(eq.modelo);
+      if (eq.aux) parts.push(`Aux/Pat: ${eq.aux}`);
+      return parts.join(" · ") || "Sin datos adicionales";
+    }
+
+    function getUniqueTypes() {
+      const map = new Map();
+      for (const eq of EQUIPMENT_DATA) {
+        map.set(eq.tipo, (map.get(eq.tipo) || 0) + 1);
+      }
+      return Array.from(map.entries()).map(([tipo, count]) => ({ tipo, count }));
+    }
+
+    function getCompaniesForCurrentType() {
+      const source = (!state.showAllCompanies && state.selectedType)
+        ? EQUIPMENT_DATA.filter(eq => eq.tipo === state.selectedType)
+        : EQUIPMENT_DATA;
+
+      const map = new Map();
+      for (const eq of source) {
+        const emp = eq.empresa || "SIN ASIGNAR";
+        map.set(emp, (map.get(emp) || 0) + 1);
+      }
+      return Array.from(map.entries()).map(([empresa, count]) => ({ empresa, count }));
+    }
+
+    function getFilteredEquipments() {
+      return EQUIPMENT_DATA.filter(eq => {
+        if (state.selectedType && eq.tipo !== state.selectedType) return false;
+        if (state.selectedCompany && (eq.empresa || "SIN ASIGNAR") !== state.selectedCompany) return false;
+
+        if (state.equipmentFilterText.trim() !== "") {
+          const q = state.equipmentFilterText.trim().toLowerCase();
+          const haystack = `${eq.interno} ${eq.aux} ${eq.marca} ${eq.modelo} ${eq.tipo} ${eq.empresa}`.toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStep1Types() {
+      const grid = document.getElementById("equipmentTypesGrid");
+      const types = getUniqueTypes();
+
+      const summary = document.getElementById("selectedTypeSummary");
+      const summaryLabel = document.getElementById("selectedTypeLabel");
+      if (state.selectedType) {
+        summary.classList.remove("hidden");
+        summary.classList.add("inline-flex");
+        summaryLabel.textContent = state.selectedType;
+      } else {
+        summary.classList.add("hidden");
+        summary.classList.remove("inline-flex");
+      }
+
+      grid.innerHTML = types.map(({ tipo, count }) => {
+        const active = state.selectedType === tipo;
+        const icon = TYPE_ICONS[tipo] || "ph-wrench";
+        return `
+          <button
+            type="button"
+            data-type="${escapeHtml(tipo)}"
+            class="touch-card text-left p-3.5 rounded-2xl border-2 flex items-center justify-between gap-2 cursor-pointer ${
+              active
+                ? "bg-[#b41f25] text-[#ffffff] border-[#b41f25] shadow-md"
+                : "bg-[#ffffff] hover:bg-[#fdf2f2] text-[#1f1f1f] border-[#e2e2e2] hover:border-[#b41f25]"
+            }"
+          >
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                active ? "bg-[#ffffff] text-[#b41f25]" : "bg-[#f6f6f6] text-[#1f1f1f] border border-[#e2e2e2]"
+              }">
+                <i class="ph-bold ${icon} text-lg"></i>
+              </div>
+              <span class="text-xs sm:text-sm font-extrabold leading-tight break-words">${escapeHtml(tipo)}</span>
+            </div>
+            <span class="text-xs font-extrabold px-2 py-0.5 rounded-lg shrink-0 ${
+              active ? "bg-[#ffffff]/20 text-[#ffffff]" : "bg-[#f6f6f6] text-[#595959] border border-[#e2e2e2]"
+            }">
+              ${count}
+            </span>
+          </button>
+        `;
+      }).join("");
+
+      grid.querySelectorAll("button[data-type]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const clickedType = btn.getAttribute("data-type");
+          state.selectedType = (state.selectedType === clickedType) ? null : clickedType;
+
+          if (state.selectedEquipment && state.selectedType && state.selectedEquipment.tipo !== state.selectedType) {
+            state.selectedEquipment = null;
+          }
+          const validCompanies = getCompaniesForCurrentType().map(c => c.empresa);
+          if (state.selectedCompany && !validCompanies.includes(state.selectedCompany)) {
+            state.selectedCompany = null;
+          }
+          renderAll();
+        });
+      });
+    }
+
+    function renderStep2Companies() {
+      const grid = document.getElementById("companiesGrid");
+      const subtitle = document.getElementById("step2Subtitle");
+      const btnShowAll = document.getElementById("btnShowAllCompanies");
+
+      if (state.selectedType && !state.showAllCompanies) {
+        subtitle.textContent = `Empresas que tienen ${state.selectedType}:`;
+        btnShowAll.textContent = "Ver todas las empresas (102 equipos)";
+      } else {
+        subtitle.textContent = "Todas las empresas / asignaciones del listado:";
+        btnShowAll.textContent = state.selectedType ? `Filtrar solo en ${state.selectedType}` : "Ver todas las empresas";
+      }
+
+      const companies = getCompaniesForCurrentType();
+
+      grid.innerHTML = companies.map(({ empresa, count }) => {
+        const active = state.selectedCompany === empresa;
+        return `
+          <button
+            type="button"
+            data-company="${escapeHtml(empresa)}"
+            class="touch-card px-4 py-2.5 rounded-xl border-2 font-extrabold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer ${
+              active
+                ? "bg-[#b41f25] text-[#ffffff] border-[#b41f25] shadow-xs"
+                : "bg-[#ffffff] hover:bg-[#fdf2f2] text-[#1f1f1f] border-[#e2e2e2] hover:border-[#b41f25]"
+            }"
+          >
+            <i class="ph-bold ph-buildings"></i>
+            <span>${escapeHtml(empresa)}</span>
+            <span class="px-2 py-0.5 rounded-md text-xs font-extrabold ${
+              active ? "bg-[#ffffff] text-[#b41f25]" : "bg-[#f6f6f6] text-[#595959]"
+            }">${count}</span>
+          </button>
+        `;
+      }).join("");
+
+      grid.querySelectorAll("button[data-company]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const clickedCompany = btn.getAttribute("data-company");
+          state.selectedCompany = (state.selectedCompany === clickedCompany) ? null : clickedCompany;
+
+          if (state.selectedEquipment && state.selectedCompany && state.selectedEquipment.empresa !== state.selectedCompany) {
+            state.selectedEquipment = null;
+          }
+          renderAll();
+        });
+      });
+    }
+
+    function renderStep3Equipments() {
+      const grid = document.getElementById("equipmentsGrid");
+      const subtitle = document.getElementById("step3Subtitle");
+      const list = getFilteredEquipments();
+
+      const filterParts = [];
+      if (state.selectedType) filterParts.push(`Tipo: ${state.selectedType}`);
+      if (state.selectedCompany) filterParts.push(`Empresa: ${state.selectedCompany}`);
+      if (state.equipmentFilterText.trim()) filterParts.push(`Filtro: "${state.equipmentFilterText.trim()}"`);
+
+      subtitle.textContent = filterParts.length > 0
+        ? `${list.length} equipo(s) encontrado(s) · ${filterParts.join(" | ")}`
+        : `Mostrando los ${list.length} equipos del listado.`;
+
+      if (list.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-[#fafafa] border border-dashed border-[#cccccc] rounded-2xl p-6 text-center space-y-2">
+            <div class="text-sm font-bold text-[#1f1f1f]">No hay equipos con esa combinación de filtros.</div>
+            <button
+              type="button"
+              id="btnResetFiltersEmpty"
+              class="px-3.5 py-2 rounded-xl bg-[#b41f25] hover:bg-[#96181d] text-[#ffffff] text-xs font-bold cursor-pointer"
+            >
+              Ver todos los equipos
+            </button>
+          </div>
+        `;
+        const btnResetEmpty = document.getElementById("btnResetFiltersEmpty");
+        if (btnResetEmpty) {
+          btnResetEmpty.addEventListener("click", () => {
+            state.selectedType = null;
+            state.selectedCompany = null;
+            state.equipmentFilterText = "";
+            document.getElementById("filterEquipmentInput").value = "";
+            renderAll();
+          });
+        }
+        return;
+      }
+
+      grid.innerHTML = list.map(eq => {
+        const isSelected = state.selectedEquipment && state.selectedEquipment.n === eq.n;
+        return `
+          <button
+            type="button"
+            data-eq-n="${eq.n}"
+            class="touch-card text-left p-4 rounded-2xl border-2 flex flex-col justify-between gap-2 cursor-pointer ${
+              isSelected
+                ? "bg-[#fdf2f2] text-[#1f1f1f] border-[#b41f25] shadow-md ring-2 ring-[#b41f25]/25"
+                : "bg-[#ffffff] hover:bg-[#fdf2f2]/60 text-[#1f1f1f] border-[#e2e2e2] hover:border-[#b41f25]"
+            }"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md ${
+                  isSelected ? "bg-[#b41f25] text-[#ffffff]" : "bg-[#fdf2f2] text-[#b41f25] border border-[#f3c5c7]"
+                }">
+                  ${escapeHtml(eq.interno)}
+                </span>
+                <div class="text-sm font-extrabold mt-1 text-[#1f1f1f]">
+                  ${escapeHtml(eq.tipo)}
+                </div>
+              </div>
+              <span class="text-xs font-extrabold px-2 py-1 rounded-lg ${
+                isSelected ? "bg-[#b41f25] text-[#ffffff]" : "bg-[#f6f6f6] text-[#595959] border border-[#e2e2e2]"
+              }">
+                ${escapeHtml(eq.empresa)}
+              </span>
+            </div>
+
+            <div class="text-xs text-[#595959] space-y-0.5 pt-1 border-t border-[#eeeeee]">
+              <div><strong class="text-[#1f1f1f]">Marca/Mod:</strong> ${escapeHtml(eq.marca || "—")} ${escapeHtml(eq.modelo || "")}</div>
+              <div><strong class="text-[#1f1f1f]">Aux / Patente:</strong> ${escapeHtml(eq.aux || "—")}</div>
+            </div>
+          </button>
+        `;
+      }).join("");
+
+      grid.querySelectorAll("button[data-eq-n]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const n = Number(btn.getAttribute("data-eq-n"));
+          const found = EQUIPMENT_DATA.find(item => item.n === n);
+          if (found) {
+            state.selectedEquipment = found;
+            state.selectedType = found.tipo;
+            state.selectedCompany = found.empresa;
+            renderAll();
+            document.getElementById("sectionStep4").scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        });
+      });
+    }
+
+    function getSuggestedCausesList() {
+      const typeSpecific = state.selectedEquipment
+        ? (CAUSES_BY_EQUIPMENT_TYPE[state.selectedEquipment.tipo] || BASE_COMMON_CAUSES)
+        : Array.from(new Set([
+            ...BASE_COMMON_CAUSES,
+            "Mangueras hidráulicas",
+            "Frenos / Aire",
+            "Neumáticos / Cubiertas",
+            "Sistema eléctrico / Batería",
+            "Filtros / Aceite / Combustible"
+          ]));
+
+      return Array.from(new Set([
+        ...typeSpecific,
+        ...state.customCauses,
+        ...state.selectedCauses
+      ]));
+    }
+
+    function renderStep4BannerAndCauses() {
+      const titleEl = document.getElementById("bannerEquipmentTitle");
+      const metaEl = document.getElementById("bannerEquipmentMeta");
+      const hintEl = document.getElementById("causesContextHint");
+
+      if (state.selectedEquipment) {
+        const eq = state.selectedEquipment;
+        titleEl.textContent = `${eq.interno} · ${eq.tipo}`;
+        metaEl.textContent = `${eq.empresa} | ${formatEquipmentSubtitle(eq)}`;
+        hintEl.textContent = `Opciones sugeridas para ${eq.tipo} (incluye Mangueras, Service y Calentamiento):`;
+      } else {
+        titleEl.textContent = "Ningún equipo elegido aún";
+        metaEl.textContent = "Elegí uno en los pasos anteriores o usá el buscador rápido";
+        hintEl.textContent = "Opciones generales de reparación (Mangueras, Service, Calentamiento y más):";
+      }
+
+      const allCauses = getSuggestedCausesList();
+      const chipsContainer = document.getElementById("causesChipsContainer");
+
+      chipsContainer.innerHTML = allCauses.map(cause => {
+        const active = state.selectedCauses.includes(cause);
+        const isBaseHighlight = BASE_COMMON_CAUSES.includes(cause);
+        return `
+          <button
+            type="button"
+            data-cause="${escapeHtml(cause)}"
+            class="touch-card px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer ${
+              active
+                ? "bg-[#b41f25] text-[#ffffff] border-[#b41f25] shadow-xs"
+                : isBaseHighlight
+                  ? "bg-[#fdf2f2] hover:bg-[#f9e1e2] text-[#1f1f1f] border-[#f3c5c7] hover:border-[#b41f25]"
+                  : "bg-[#ffffff] hover:bg-[#fdf2f2]/60 text-[#1f1f1f] border-[#e2e2e2] hover:border-[#b41f25]"
+            }"
+          >
+            <i class="ph-bold ${active ? "ph-check-square text-[#ffffff]" : "ph-square text-[#737373]"} text-base"></i>
+            <span>${escapeHtml(cause)}</span>
+          </button>
+        `;
+      }).join("");
+
+      chipsContainer.querySelectorAll("button[data-cause]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const cause = btn.getAttribute("data-cause");
+          if (state.selectedCauses.includes(cause)) {
+            state.selectedCauses = state.selectedCauses.filter(c => c !== cause);
+          } else {
+            state.selectedCauses.push(cause);
+          }
+          renderStep4BannerAndCauses();
+          updateStepperBadges();
+        });
+      });
+
+      const bar = document.getElementById("selectedCausesBar");
+      const listText = document.getElementById("selectedCausesListText");
+      const extraRow = document.getElementById("selectedExtraCausesRow");
+      const extraText = document.getElementById("selectedExtraCausesText");
+
+      const extraSelected = state.selectedCauses.filter(c => state.customCauses.includes(c));
+
+      if (state.selectedCauses.length > 0) {
+        bar.classList.remove("hidden");
+        listText.textContent = state.selectedCauses.join(" + ");
+        if (extraSelected.length > 0) {
+          extraRow.classList.remove("hidden");
+          extraText.textContent = extraSelected.join(" | ");
+        } else {
+          extraRow.classList.add("hidden");
+        }
+      } else {
+        bar.classList.add("hidden");
+        listText.textContent = "";
+      }
+    }
+
+    function updateStepperBadges() {
+      const statesArr = [
+        Boolean(state.selectedType),
+        Boolean(state.selectedCompany),
+        Boolean(state.selectedEquipment),
+        Boolean(state.selectedEquipment && state.selectedCauses.length > 0 && getTotalMinutes() > 0)
+      ];
+
+      for (let i = 0; i < 4; i++) {
+        const badge = document.getElementById(`stepBadge${i + 1}`);
+        const numSpan = badge.querySelector("span");
+        const labelDiv = badge.querySelectorAll("div > div")[0];
+
+        if (statesArr[i]) {
+          badge.className = "step-pill bg-[#b41f25] text-[#ffffff] rounded-xl p-3 border-2 border-[#b41f25] flex items-center gap-2.5 shadow-xs";
+          numSpan.className = "w-7 h-7 rounded-lg bg-[#ffffff] text-[#b41f25] font-extrabold text-sm flex items-center justify-center shrink-0";
+          labelDiv.className = "text-[11px] uppercase tracking-wider text-[#ffffff]/90 font-bold";
+        } else {
+          badge.className = "step-pill bg-[#ffffff] text-[#1f1f1f] rounded-xl p-3 border-2 border-[#e2e2e2] flex items-center gap-2.5";
+          numSpan.className = "w-7 h-7 rounded-lg bg-[#f6f6f6] text-[#595959] font-extrabold text-sm flex items-center justify-center shrink-0";
+          labelDiv.className = "text-[11px] uppercase tracking-wider text-[#595959] font-bold";
+        }
+      }
+    }
+
+    function renderAll() {
+      renderStep1Types();
+      renderStep2Companies();
+      renderStep3Equipments();
+      renderStep4BannerAndCauses();
+      updateStepperBadges();
+    }
+
+    function setupQuickSearch() {
+      const input = document.getElementById("quickSearchInput");
+      const resultsBox = document.getElementById("quickSearchResults");
+      const btnClear = document.getElementById("btnClearQuickSearch");
+
+      function runSearch() {
+        const q = input.value.trim().toLowerCase();
+        btnClear.classList.toggle("hidden", q.length === 0);
+
+        if (!q) {
+          resultsBox.classList.add("hidden");
+          resultsBox.innerHTML = "";
+          return;
+        }
+
+        const matches = EQUIPMENT_DATA.filter(eq => {
+          const text = `${eq.interno} ${eq.aux} ${eq.marca} ${eq.modelo} ${eq.tipo} ${eq.empresa}`.toLowerCase();
+          return text.includes(q);
+        }).slice(0, 12);
+
+        if (matches.length === 0) {
+          resultsBox.innerHTML = `
+            <div class="p-4 text-xs sm:text-sm text-[#595959] font-medium">
+              No se encontró ningún equipo con "<strong>${escapeHtml(input.value)}</strong>".
+            </div>
+          `;
+          resultsBox.classList.remove("hidden");
+          return;
+        }
+
+        resultsBox.innerHTML = matches.map(eq => `
+          <button
+            type="button"
+            data-quick-n="${eq.n}"
+            class="w-full text-left px-4 py-3 hover:bg-[#fdf2f2] flex items-center justify-between gap-3 transition cursor-pointer"
+          >
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-extrabold text-sm text-[#1f1f1f]">${escapeHtml(eq.interno)}</span>
+                <span class="text-xs font-bold px-2 py-0.5 rounded bg-[#f6f6f6] text-[#1f1f1f] border border-[#e2e2e2]">${escapeHtml(eq.tipo)}</span>
+                <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-[#fdf2f2] text-[#b41f25] border border-[#f3c5c7]">${escapeHtml(eq.empresa)}</span>
+              </div>
+              <div class="text-xs text-[#595959] truncate mt-0.5">
+                ${escapeHtml(formatEquipmentSubtitle(eq))}
+              </div>
+            </div>
+            <span class="text-xs font-bold text-[#b41f25] shrink-0">Elegir →</span>
+          </button>
+        `).join("");
+
+        resultsBox.classList.remove("hidden");
+
+        resultsBox.querySelectorAll("button[data-quick-n]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const n = Number(btn.getAttribute("data-quick-n"));
+            const eq = EQUIPMENT_DATA.find(item => item.n === n);
+            if (eq) {
+              state.selectedEquipment = eq;
+              state.selectedType = eq.tipo;
+              state.selectedCompany = eq.empresa;
+              input.value = `${eq.interno} — ${eq.tipo} (${eq.empresa})`;
+              resultsBox.classList.add("hidden");
+              renderAll();
+              showToast(`Equipo ${eq.interno} (${eq.empresa}) seleccionado automáticamente.`, "success");
+              document.getElementById("sectionStep4").scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+          });
+        });
+      }
+
+      input.addEventListener("input", runSearch);
+      input.addEventListener("focus", () => {
+        if (input.value.trim()) runSearch();
+      });
+
+      btnClear.addEventListener("click", () => {
+        input.value = "";
+        resultsBox.classList.add("hidden");
+        btnClear.classList.add("hidden");
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!input.contains(e.target) && !resultsBox.contains(e.target)) {
+          resultsBox.classList.add("hidden");
+        }
+      });
+    }
+
+    function getTotalMinutes() {
+      const h = Math.max(0, parseInt(document.getElementById("hoursInput").value || "0", 10) || 0);
+      const m = Math.max(0, parseInt(document.getElementById("minutesInput").value || "0", 10) || 0);
+      return (h * 60) + m;
+    }
+
+    function updateTimePreview() {
+      const totalMins = getTotalMinutes();
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      const dec = (totalMins / 60).toFixed(2);
+
+      document.getElementById("totalTimeBadge").textContent = `Total: ${h} h ${String(m).padStart(2, "0")} min`;
+      document.getElementById("decimalHoursPreview").textContent = dec;
+      document.getElementById("totalMinutesPreview").textContent = String(totalMins);
+      updateStepperBadges();
+    }
+
+    function setupTimeControls() {
+      const hoursInput = document.getElementById("hoursInput");
+      const minutesSelect = document.getElementById("minutesInput");
+      const startInput = document.getElementById("startTimeInput");
+      const endInput = document.getElementById("endTimeInput");
+
+      function syncFromStartEnd() {
+        const sVal = startInput.value;
+        const eVal = endInput.value;
+        if (!sVal || !eVal) return;
+
+        const [sh, sm] = sVal.split(":").map(Number);
+        const [eh, em] = eVal.split(":").map(Number);
+        let startMins = sh * 60 + sm;
+        let endMins = eh * 60 + em;
+        if (endMins < startMins) endMins += 24 * 60;
+        const diff = endMins - startMins;
+        if (diff > 0) {
+          hoursInput.value = Math.floor(diff / 60);
+          const rem = diff % 60;
+          const validOptions = [0, 15, 20, 30, 40, 45, 50];
+          const closest = validOptions.reduce((prev, curr) =>
+            Math.abs(curr - rem) < Math.abs(prev - rem) ? curr : prev
+          , 0);
+          minutesSelect.value = String(closest);
+          updateTimePreview();
+        }
+      }
+
+      startInput.addEventListener("change", syncFromStartEnd);
+      endInput.addEventListener("change", syncFromStartEnd);
+
+      hoursInput.addEventListener("input", updateTimePreview);
+      minutesSelect.addEventListener("change", updateTimePreview);
+
+      document.querySelectorAll(".quick-time-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const addMins = Number(btn.getAttribute("data-quick-mins") || 0);
+          const newTotal = getTotalMinutes() + addMins;
+          const newH = Math.floor(newTotal / 60);
+          const newM = newTotal % 60;
+
+          hoursInput.value = newH;
+          const validOptions = [0, 15, 20, 30, 40, 45, 50];
+          const closest = validOptions.reduce((prev, curr) =>
+            Math.abs(curr - newM) < Math.abs(prev - newM) ? curr : prev
+          , 0);
+          minutesSelect.value = String(closest);
+          updateTimePreview();
+        });
+      });
+
+      document.getElementById("btnClearTime").addEventListener("click", () => {
+        hoursInput.value = 0;
+        minutesSelect.value = "0";
+        startInput.value = "";
+        endInput.value = "";
+        updateTimePreview();
+      });
+    }
+
+    function setupCustomCauseControls() {
+      const panel = document.getElementById("customCausePanel");
+      const btnOpen = document.getElementById("btnToggleCustomCause");
+      const btnClose = document.getElementById("btnCloseCustomCause");
+      const btnConfirm = document.getElementById("btnConfirmCustomCause");
+      const input = document.getElementById("customCauseInput");
+      const savePermanentCheckbox = document.getElementById("saveCustomCausePermanent");
+
+      btnOpen.addEventListener("click", () => {
+        panel.classList.toggle("hidden");
+        if (!panel.classList.contains("hidden")) input.focus();
+      });
+
+      btnClose.addEventListener("click", () => {
+        panel.classList.add("hidden");
+      });
+
+      function addCause() {
+        const text = input.value.trim();
+        if (!text) {
+          showToast("Escribí el nombre del trabajo o causa antes de añadir.", "warning");
+          input.focus();
+          return;
+        }
+
+        if (!state.selectedCauses.includes(text)) {
+          state.selectedCauses.push(text);
+        }
+
+        if (savePermanentCheckbox.checked && !state.customCauses.includes(text)) {
+          state.customCauses.push(text);
+          localStorage.setItem(STORAGE_KEYS.CUSTOM_CAUSES, JSON.stringify(state.customCauses));
+        }
+
+        input.value = "";
+        panel.classList.add("hidden");
+        renderStep4BannerAndCauses();
+        updateStepperBadges();
+        showToast(`Trabajo "${text}" agregado y seleccionado.`, "success");
+      }
+
+      btnConfirm.addEventListener("click", addCause);
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          addCause();
+        }
+      });
+    }
+
+    function updateSheetStatusBadge() {
+      const dot = document.getElementById("sheetStatusDot");
+      const text = document.getElementById("sheetStatusText");
+      if (state.sheetUrl && state.sheetUrl.trim().length > 0) {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-600";
+        text.textContent = "Sheet: Vinculado";
+      } else {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-[#b41f25]";
+        text.textContent = "Sheet: Sin vincular";
+      }
+    }
+
+    function buildSheetPayload(record) {
+      return {
+        id: record.id,
+        fechaHora: record.fechaHora,
+        mecanico: record.mecanico,
+        turno: record.turno,
+        nroEquipo: record.nroEquipo,
+        tipoEquipo: record.tipoEquipo,
+        marca: record.marca,
+        modelo: record.modelo,
+        interno: record.interno,
+        empresa: record.empresa,
+        causas: record.causas,
+        trabajosExtra: record.trabajosExtra,
+        horaInicio: record.horaInicio,
+        horaFin: record.horaFin,
+        tiempoMinutos: record.tiempoMinutos,
+        tiempoHoras: record.tiempoHoras,
+        observaciones: record.observaciones
+      };
+    }
+
+    async function sendRecordToGoogleSheet(record) {
+      if (!state.sheetUrl || !state.sheetUrl.trim()) {
+        return { sent: false, statusText: "Local (sin URL)" };
+      }
+
+      try {
+        await fetch(state.sheetUrl.trim(), {
+          method: "POST",
+          mode: "no-cors",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          body: JSON.stringify(buildSheetPayload(record))
+        });
+        return { sent: true, statusText: "Enviado a Sheet" };
+      } catch (err) {
+        console.error("Error enviando a Google Sheet:", err);
+        return { sent: false, statusText: "Pendiente (red)" };
+      }
+    }
+
+    function renderRecordsTable() {
+      const tbody = document.getElementById("recordsTableBody");
+      const countLabel = document.getElementById("recordsCountLabel");
+      countLabel.textContent = String(state.records.length);
+
+      if (state.records.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-8 text-center text-[#595959] font-medium">
+              Todavía no hay intervenciones registradas en este dispositivo.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = state.records.map(rec => {
+        const badgeClass = rec.sentToSheet
+          ? "bg-[#ffffff] text-[#1f1f1f] border-[#b41f25]"
+          : "bg-[#fdf2f2] text-[#b41f25] border-[#f3c5c7]";
+
+        const causasDisplay = [...(rec.causas || []), ...(rec.trabajosExtra || [])].join(" | ");
+
+        return `
+          <tr class="hover:bg-[#fafafa]">
+            <td class="py-3 px-3.5 whitespace-nowrap text-xs text-[#595959] font-medium">
+              ${escapeHtml(rec.fechaLegible)}
+            </td>
+            <td class="py-3 px-3.5 whitespace-nowrap">
+              <div class="font-extrabold text-[#1f1f1f]">${escapeHtml(rec.interno)}</div>
+              <div class="text-xs text-[#595959]">${escapeHtml(rec.aux || "—")}</div>
+            </td>
+            <td class="py-3 px-3.5">
+              <div class="font-bold text-[#1f1f1f]">${escapeHtml(rec.tipoEquipo)}</div>
+              <div class="text-xs text-[#595959]">${escapeHtml(rec.marca || "")} ${escapeHtml(rec.modelo || "")}</div>
+            </td>
+            <td class="py-3 px-3.5 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-md bg-[#f6f6f6] border border-[#e2e2e2] text-[#1f1f1f] text-xs font-extrabold">
+                ${escapeHtml(rec.empresa)}
+              </span>
+            </td>
+            <td class="py-3 px-3.5 max-w-xs">
+              <div class="font-semibold text-[#1f1f1f]">${escapeHtml(causasDisplay)}</div>
+              ${rec.observaciones ? `<div class="text-xs text-[#595959] mt-0.5 truncate" title="${escapeHtml(rec.observaciones)}">${escapeHtml(rec.observaciones)}</div>` : ""}
+            </td>
+            <td class="py-3 px-3.5 whitespace-nowrap">
+              <div class="font-extrabold text-[#1f1f1f]">${escapeHtml(rec.tiempoFormato)}</div>
+              <div class="text-xs text-[#595959]">${escapeHtml(String(rec.tiempoHoras))} h (${escapeHtml(String(rec.tiempoMinutos))}m)</div>
+            </td>
+            <td class="py-3 px-3.5 whitespace-nowrap text-[#1f1f1f] font-medium">
+              <div>${escapeHtml(rec.mecanico || "—")}</div>
+              ${rec.turno ? `<div class="text-xs text-[#595959]">${escapeHtml(rec.turno)}</div>` : ""}
+            </td>
+            <td class="py-3 px-3.5 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-bold ${badgeClass}">
+                ${escapeHtml(rec.estadoEnvio)}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function setDefaultDateTime() {
+      const input = document.getElementById("interventionDateInput");
+      const now = new Date();
+      const offsetMs = now.getTimezoneOffset() * 60000;
+      input.value = new Date(now.getTime() - offsetMs).toISOString().slice(0, 16);
+    }
+
+    function setupFormSubmission() {
+      const btnSubmit = document.getElementById("btnSubmitIntervention");
+
+      btnSubmit.addEventListener("click", async () => {
+        if (!state.selectedEquipment) {
+          showToast("Primero elegí el equipo que intervino (Paso 3 o buscador rápido).", "warning");
+          document.getElementById("sectionStep3").scrollIntoView({ behavior: "smooth", block: "nearest" });
+          return;
+        }
+
+        if (state.selectedCauses.length === 0) {
+          showToast("Marcá al menos una causa o reparación (o agregá un trabajo nuevo).", "warning");
+          return;
+        }
+
+        const totalMins = getTotalMinutes();
+        if (totalMins <= 0) {
+          showToast("Indicá el tiempo que estuvieron allí (horas o minutos).", "warning");
+          document.getElementById("hoursInput").focus();
+          return;
+        }
+
+        const mechanicName = document.getElementById("mechanicNameInput").value.trim();
+        const shiftFront = document.getElementById("shiftFrontInput").value.trim();
+        if (mechanicName) localStorage.setItem(STORAGE_KEYS.MECHANIC_NAME, mechanicName);
+        if (shiftFront) localStorage.setItem(STORAGE_KEYS.SHIFT_FRONT, shiftFront);
+
+        const rawDate = document.getElementById("interventionDateInput").value;
+        const fechaLegible = rawDate ? rawDate.replace("T", " ") : new Date().toLocaleString("es-AR");
+        const h = Math.floor(totalMins / 60);
+        const m = totalMins % 60;
+        const tiempoFormato = `${h}h ${String(m).padStart(2, "0")}m`;
+        const tiempoHoras = Number((totalMins / 60).toFixed(2));
+        const horaInicio = document.getElementById("startTimeInput").value || "";
+        const horaFin = document.getElementById("endTimeInput").value || "";
+        const observaciones = document.getElementById("notesInput").value.trim();
+
+        const eq = state.selectedEquipment;
+        const internoCombinado = eq.aux ? `${eq.interno} (${eq.aux})` : eq.interno;
+        const trabajosExtra = state.selectedCauses.filter(c => state.customCauses.includes(c));
+        const causasBase = state.selectedCauses.filter(c => !trabajosExtra.includes(c));
+
+        const record = {
+          id: `BSD-${Date.now().toString(36).toUpperCase()}`,
+          fechaHora: rawDate || new Date().toISOString(),
+          fechaLegible,
+          mecanico: mechanicName,
+          turno: shiftFront,
+          nroEquipo: eq.n,
+          tipoEquipo: eq.tipo,
+          marca: eq.marca,
+          modelo: eq.modelo,
+          interno: internoCombinado,
+          aux: eq.aux,
+          empresa: eq.empresa,
+          causas: causasBase,
+          trabajosExtra,
+          horaInicio,
+          horaFin,
+          tiempoMinutos: totalMins,
+          tiempoHoras,
+          tiempoFormato,
+          observaciones,
+          sentToSheet: false,
+          estadoEnvio: "Enviando..."
+        };
+
+        btnSubmit.disabled = true;
+        btnSubmit.classList.add("opacity-70");
+
+        const sendResult = await sendRecordToGoogleSheet(record);
+        record.sentToSheet = sendResult.sent;
+        record.estadoEnvio = sendResult.statusText;
+
+        state.records.unshift(record);
+        saveRecords();
+        renderRecordsTable();
+
+        state.selectedCauses = [];
+        document.getElementById("hoursInput").value = 0;
+        document.getElementById("minutesInput").value = "0";
+        document.getElementById("startTimeInput").value = "";
+        document.getElementById("endTimeInput").value = "";
+        document.getElementById("notesInput").value = "";
+        updateTimePreview();
+        renderStep4BannerAndCauses();
+
+        btnSubmit.disabled = false;
+        btnSubmit.classList.remove("opacity-70");
+
+        if (sendResult.sent) {
+          showToast(`Intervención en ${eq.interno} enviada a Google Sheets ("Intervenciones").`, "success");
+        } else {
+          showToast(`Intervención en ${eq.interno} guardada localmente (${sendResult.statusText}).`, "info");
+        }
+      });
+    }
+
+    function setupSheetModalAndActions() {
+      const modal = document.getElementById("sheetConfigModal");
+      const btnOpen = document.getElementById("btnOpenSheetConfig");
+      const btnClose = document.getElementById("btnCloseSheetModal");
+      const urlInput = document.getElementById("googleScriptUrlInput");
+      const btnSaveUrl = document.getElementById("btnSaveSheetUrl");
+
+      btnOpen.addEventListener("click", () => {
+        urlInput.value = state.sheetUrl || "";
+        modal.classList.remove("hidden");
+      });
+
+      btnClose.addEventListener("click", () => {
+        modal.classList.add("hidden");
+      });
+
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) modal.classList.add("hidden");
+      });
+
+      btnSaveUrl.addEventListener("click", () => {
+        const cleanUrl = urlInput.value.trim();
+        state.sheetUrl = cleanUrl;
+        localStorage.setItem(STORAGE_KEYS.SHEET_URL, cleanUrl);
+        updateSheetStatusBadge();
+        modal.classList.add("hidden");
+        showToast(cleanUrl ? "URL de Google Sheets actualizada." : "URL de Google Sheets limpiada.", "success");
+      });
+
+      document.getElementById("btnRetryPending").addEventListener("click", async () => {
+        if (!state.sheetUrl) {
+          showToast("Primero configurá la URL de Google Sheets.", "warning");
+          return;
+        }
+        const pending = state.records.filter(r => !r.sentToSheet);
+        if (pending.length === 0) {
+          showToast("No hay registros pendientes de envío.", "info");
+          return;
+        }
+
+        let okCount = 0;
+        for (const rec of pending) {
+          const res = await sendRecordToGoogleSheet(rec);
+          rec.sentToSheet = res.sent;
+          rec.estadoEnvio = res.statusText;
+          if (res.sent) okCount++;
+        }
+        saveRecords();
+        renderRecordsTable();
+        showToast(`Se reenviaron ${okCount} de ${pending.length} registro(s) pendientes.`, "success");
+      });
+
+      document.getElementById("btnExportCsv").addEventListener("click", () => {
+        if (state.records.length === 0) {
+          showToast("No hay registros para exportar.", "warning");
+          return;
+        }
+        const headers = [
+          "ID Registro", "Fecha / Hora Registro", "Mecanico", "Turno / Frente",
+          "Nro Equipo", "Tipo Equipo", "Marca", "Modelo", "Interno / Patente",
+          "Empresa", "Causas Seleccionadas", "Trabajos No Listados",
+          "Hora Inicio", "Hora Fin", "Tiempo Alli (Min)", "Tiempo Alli (Horas)", "Observaciones"
+        ];
+        const rows = state.records.map(r => [
+          r.id, r.fechaLegible, r.mecanico, r.turno, r.nroEquipo, r.tipoEquipo,
+          r.marca, r.modelo, r.interno, r.empresa, (r.causas || []).join(" | "),
+          (r.trabajosExtra || []).join(" | "), r.horaInicio, r.horaFin,
+          r.tiempoMinutos, r.tiempoHoras, r.observaciones
+        ].map(val => `"${String(val ?? "").replace(/"/g, '""')}"`).join(","));
+
+        const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `intervenciones_bsd_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Archivo CSV descargado.", "success");
+      });
+
+      document.getElementById("btnClearHistory").addEventListener("click", () => {
+        if (state.records.length === 0) return;
+        state.records = [];
+        saveRecords();
+        renderRecordsTable();
+        showToast("Historial local borrado.", "info");
+      });
+
+      document.getElementById("btnResetAll").addEventListener("click", () => {
+        state.selectedType = null;
+        state.selectedCompany = null;
+        state.showAllCompanies = false;
+        state.selectedEquipment = null;
+        state.selectedCauses = [];
+        state.equipmentFilterText = "";
+        document.getElementById("filterEquipmentInput").value = "";
+        document.getElementById("quickSearchInput").value = "";
+        document.getElementById("btnClearQuickSearch").classList.add("hidden");
+        document.getElementById("hoursInput").value = 0;
+        document.getElementById("minutesInput").value = "0";
+        document.getElementById("startTimeInput").value = "";
+        document.getElementById("endTimeInput").value = "";
+        document.getElementById("notesInput").value = "";
+        updateTimePreview();
+        renderAll();
+        showToast("Selección reiniciada.", "info");
+      });
+
+      document.getElementById("btnShowAllCompanies").addEventListener("click", () => {
+        state.showAllCompanies = !state.showAllCompanies;
+        renderStep2Companies();
+      });
+
+      document.getElementById("filterEquipmentInput").addEventListener("input", (e) => {
+        state.equipmentFilterText = e.target.value;
+        renderStep3Equipments();
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const savedMech = localStorage.getItem(STORAGE_KEYS.MECHANIC_NAME);
+      const savedShift = localStorage.getItem(STORAGE_KEYS.SHIFT_FRONT);
+      if (savedMech) document.getElementById("mechanicNameInput").value = savedMech;
+      if (savedShift) document.getElementById("shiftFrontInput").value = savedShift;
+
+      setDefaultDateTime();
+      updateSheetStatusBadge();
+      setupQuickSearch();
+      setupTimeControls();
+      setupCustomCauseControls();
+      setupFormSubmission();
+      setupSheetModalAndActions();
+      updateTimePreview();
+      renderAll();
+      renderRecordsTable();
+    });
+  </script>
+</body>
+</html>
